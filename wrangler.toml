@@ -9,3 +9,6 @@ class_name = "Chat"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Chat"]
+
+[observability.logs]
+enabled = true
