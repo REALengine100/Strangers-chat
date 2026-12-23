@@ -1,5 +1,36 @@
 import { DurableObject } from "cloudflare:workers";
 
+const BAD = /(fuck\w*|bitch\w*|asshole|চুদ\S*|চোদ\S*|খানকি\S*|(?<![^\s,.!?।])(মাগি|মাগী|বাল)(?![^\s,.!?।]))/gi;
+const LINK = /(https?:\/\/|www\.)\S+|\b\S+\.(com|net|org|xyz|me|bd)\b\S*/gi;
+const PHONE = /[+]?[0-9০-৯](?:[\s-]?[0-9০-৯]){7,}/g;
+const clean = t => t.replace(BAD, "***").replace(LINK, "[লিংক বাদ]").replace(PHONE, "[নম্বর বাদ]");
+
+const ADMIN = `<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin</title><body style="font-family:sans-serif;max-width:600px;margin:auto;padding:16px">
+<h2>রিপোর্ট</h2><input id="k" type="password" placeholder="পাসওয়ার্ড"> <button id="go">দেখুন</button><div id="list"></div>
+<script>
+const call = (path, opt) => fetch(path, { ...opt, headers: { "x-key": encodeURIComponent(k.value) } });
+go.onclick = async () => {
+  const res = await call("/api/reports");
+  list.textContent = res.ok ? "" : "ভুল পাসওয়ার্ড";
+  if (!res.ok) return;
+  const all = await res.json();
+  if (!all.length) list.textContent = "কোনো রিপোর্ট নেই";
+  for (const r of all) {
+    const box = document.createElement("pre"), b = document.createElement("button");
+    box.style.cssText = "white-space:pre-wrap;border:1px solid #ccc;padding:10px";
+    box.textContent = r.at + "\\\\nআইডি: " + r.reported + "\\\\n" + r.chat + "\\\\n";
+    b.textContent = "ব্যান করুন";
+    b.onclick = async () => {
+      if (!confirm("ব্যান করবেন?")) return;
+      const done = await call("/api/ban?report=" + encodeURIComponent(r.key), { method: "POST" });
+      b.textContent = done.ok ? "ব্যান হয়েছে" : "হয়নি";
+    };
+    box.append(b); list.append(box);
+  }
+};
+</script>`;
+
 export default {
   fetch(req, env) {
     return env.CHAT.get(env.CHAT.idFromName("main")).fetch(req);
@@ -14,17 +45,36 @@ export class Chat extends DurableObject {
 
   async fetch(req) {
     const url = new URL(req.url);
-    if (url.pathname === "/reports") {
-      if (!this.env.ADMIN_KEY || url.searchParams.get("key") !== this.env.ADMIN_KEY)
+    if (url.pathname === "/admin")
+      return new Response(ADMIN, { headers: { "content-type": "text/html; charset=utf-8" } });
+    if (url.pathname.startsWith("/api/")) {
+      if (!this.env.ADMIN_KEY || req.headers.get("x-key") !== encodeURIComponent(this.env.ADMIN_KEY))
         return new Response("Forbidden", { status: 403 });
-      const list = await this.ctx.storage.list({ prefix: "report:", reverse: true, limit: 100 });
-      return Response.json([...list.values()]);
+      if (url.pathname === "/api/reports") {
+        const list = await this.ctx.storage.list({ prefix: "report:", reverse: true, limit: 100 });
+        return Response.json([...list].map(([key, r]) => ({ key, ...r })));
+      }
+      const r = req.method === "POST" && await this.ctx.storage.get(url.searchParams.get("report") || "");
+      if (!r) return new Response("Not found", { status: 404 });
+      await this.ctx.storage.put(`ban:${r.reported}`, Infinity);
+      if (r.ip) await this.ctx.storage.put(`ban:${r.ip}`, Date.now() + 86400000);
+      for (const w of this.ctx.getWebSockets()) {
+        if (w.deserializeAttachment().id === r.reported) { this.end(w); w.close(4003, "banned"); }
+      }
+      return new Response("OK");
     }
     if (req.headers.get("Upgrade") !== "websocket") return new Response("Stranger Chat server OK");
     const id = (url.searchParams.get("id") || "").slice(0, 40) || crypto.randomUUID();
+    const data = new TextEncoder().encode((req.headers.get("CF-Connecting-IP") || "") + (this.env.ADMIN_KEY || ""));
+    const ip = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", data))));
     const [client, server] = Object.values(new WebSocketPair());
+    if (await this.ctx.storage.get(`ban:${id}`) > Date.now() || await this.ctx.storage.get(`ban:${ip}`) > Date.now()) {
+      server.accept();
+      server.close(4003, "banned");
+      return new Response(null, { status: 101, webSocket: client });
+    }
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ id, waiting: false, peer: null, last: null, blocked: [], t: 0 });
+    server.serializeAttachment({ id, ip, waiting: false, peer: null, last: null, blocked: [], t: 0 });
     this.count();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -64,22 +114,25 @@ export class Chat extends DurableObject {
       });
       if (!other) return this.patch(ws, { waiting: true, blocked });
       const o = other.deserializeAttachment();
-      this.patch(ws, { waiting: false, peer: o.id, last: o.id, blocked });
-      this.patch(other, { waiting: false, peer: me.id, last: me.id });
+      this.patch(ws, { waiting: false, peer: o.id, last: o.id, lastIp: o.ip, blocked });
+      this.patch(other, { waiting: false, peer: me.id, last: me.id, lastIp: me.ip });
       this.send(ws, { type: "matched", other: o.id });
       this.send(other, { type: "matched", other: me.id });
     } else if (m.type === "msg") {
-      const text = String(m.text || "").trim().slice(0, 500);
+      const text = clean(String(m.text || "").trim().slice(0, 500));
       const other = me.peer && this.find(me.peer);
       if (!text || !other || Date.now() - me.t < 800) return;
       this.patch(ws, { t: Date.now() });
       this.send(ws, { type: "msg", text, mine: true });
       this.send(other, { type: "msg", text, mine: false });
+    } else if (m.type === "typing") {
+      const other = me.peer && this.find(me.peer);
+      if (other) this.send(other, { type: "typing" });
     } else if (m.type === "stop") {
       this.end(ws);
     } else if (m.type === "report" && me.last) {
       await this.ctx.storage.put(`report:${Date.now()}:${crypto.randomUUID()}`, {
-        reporter: me.id, reported: me.last,
+        reporter: me.id, reported: me.last, ip: me.lastIp,
         chat: String(m.chat || "").slice(0, 6000), at: new Date().toISOString()
       });
     }
