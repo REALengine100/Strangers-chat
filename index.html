@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#17111f;--panel:#221a2e;--line:#3a2d4b;--text:#f6f1fa;--mute:#b4a6c4;--gold:#f2b84b;--rose:#e5536b}
+:root{--bg:#1c1c1e;--panel:#28282b;--line:#3d3d41;--text:#f5f5f5;--mute:#aaa;--gold:#f2b84b;--rose:#e5536b}
 *{box-sizing:border-box}
 body{margin:0 auto;max-width:640px;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font-family:'Hind Siliguri',system-ui,sans-serif}
 header,footer,nav{display:flex;gap:8px;padding:10px 14px;background:var(--panel);flex-shrink:0;align-items:center}
@@ -36,7 +36,7 @@ header{padding:10px}
 header strong{font-size:16px;line-height:1.2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header div{display:flex;gap:6px;flex-shrink:0}
 header button{padding:7px 11px;font-size:14px}
-:root[data-theme=light]{--bg:#fbf8fd;--panel:#fff;--line:#e6dcef;--text:#22172e;--mute:#6b5b7d;--gold:#f2b84b;--rose:#c4304a}
+:root[data-theme=light]{--bg:#f1faf4;--panel:#e2f3e8;--line:#c5e3d0;--text:#171717;--mute:#606060;--gold:#f2b84b;--rose:#c4304a}
 [data-theme=light] header strong,[data-theme=light] #gate h1,[data-theme=light] #nextBtn{color:#8a5a00}
 [data-theme=light] .me{color:#2a1a05}
 [data-theme=light] .err,[data-theme=light] #stopBtn,[data-theme=light] nav button{color:#b0233f}
@@ -64,8 +64,8 @@ nav .tool{background:none;border-color:var(--line);color:var(--text)}
 <style>
 :root{--font:'Anek Bangla','Noto Color Emoji',system-ui,sans-serif}
 body,button,input{font-family:var(--font)!important}
-body{letter-spacing:.1px;background:radial-gradient(120% 55% at 50% 0,rgba(150,90,200,.22),transparent),var(--bg)}
-#gate{background:radial-gradient(130% 60% at 50% 0,rgba(150,90,200,.3),transparent),var(--bg)}
+body{letter-spacing:.1px;background:var(--bg)}
+#gate{background:var(--bg)}
 .top h1,#gate h2,header strong{font-family:'Noto Serif Bengali','Noto Color Emoji',serif}
 .card,#gate details{border-radius:26px;box-shadow:0 14px 34px rgba(20,5,35,.18);border-color:rgba(242,184,75,.22)}
 #agree,#sendBtn,#matchBtn{background:linear-gradient(135deg,#ffd77a,#eaa52f);box-shadow:0 8px 22px rgba(242,184,75,.28)}
@@ -115,6 +115,21 @@ dialog{width:min(94vw,420px);max-height:92dvh;padding:22px 18px}
 #dRow{flex-direction:column-reverse}
 #dRow button{flex:none;padding:14px;border-radius:18px}
 #dRow button[hidden]{display:none}
+</style>
+<style>
+/* প্রিমিয়াম বোতাম */
+button{letter-spacing:.3px;transition:transform .15s,filter .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
+header button,nav button,.tools button,.tabs button,#dRow button,#reacts button{border-radius:999px}
+header button,nav button,.tools button,#dRow button,#dList .opt{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 10px rgba(0,0,0,.18)}
+nav button,nav .tool,#menuBtn,.tools button,#dNo,#nextBtn{background:linear-gradient(180deg,var(--panel),var(--bg))}
+#stopBtn{background:linear-gradient(180deg,rgba(229,83,107,.16),rgba(229,83,107,.06))}
+#matchBtn,#sendBtn,#agree,#dOk:not(.danger){background:linear-gradient(180deg,#ffe29a,#f2b84b 55%,#dc9a22);color:#2a1a05;border-color:rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 18px rgba(220,154,34,.35)}
+#dOk.danger{background:linear-gradient(180deg,#e2566d,#b3263f)}
+nav button{min-height:36px}
+@media (hover:hover){button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}}
+button:active:not(:disabled){transform:scale(.95);filter:brightness(.95)}
+button:disabled{box-shadow:none;filter:grayscale(.6)}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
 <body>
