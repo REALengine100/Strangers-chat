@@ -73,19 +73,25 @@ export class Chat extends DurableObject {
       server.close(4003, "banned");
       return new Response(null, { status: 101, webSocket: client });
     }
-    this.ctx.acceptWebSocket(server);
+    this.ctx.acceptWebSocket(server, [id]); // আইডি ট্যাগ: দ্রুত খুঁজে পাওয়ার জন্য
     server.serializeAttachment({ id, ip, waiting: false, peer: null, last: null, blocked: [], t: 0 });
+    this.send(server, { type: "online", n: this.ctx.getWebSockets().length });
     this.count();
     return new Response(null, { status: 101, webSocket: client });
   }
 
   send(ws, data) { try { ws.send(JSON.stringify(data)); } catch {} }
   patch(ws, data) { ws.serializeAttachment({ ...ws.deserializeAttachment(), ...data }); }
-  find(id) { return this.ctx.getWebSockets().find(w => w.deserializeAttachment().id === id); }
+  find(id) { return this.ctx.getWebSockets(id).find(w => w.readyState === 1); }
 
-  count(leaving) {
-    const all = this.ctx.getWebSockets().filter(w => w !== leaving);
-    all.forEach(w => this.send(w, { type: "online", n: all.length }));
+  // অনলাইন সংখ্যা সবাইকে সর্বোচ্চ ৫ সেকেন্ডে একবার পাঠানো হয়
+  count() {
+    if (this.timer) return;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      const all = this.ctx.getWebSockets().filter(w => w.readyState === 1);
+      all.forEach(w => this.send(w, { type: "online", n: all.length }));
+    }, 5000);
   }
 
   end(ws) {
@@ -138,6 +144,6 @@ export class Chat extends DurableObject {
     }
   }
 
-  webSocketClose(ws) { this.end(ws); this.count(ws); }
+  webSocketClose(ws) { this.end(ws); this.count(); }
   webSocketError(ws) { this.webSocketClose(ws); }
 }
