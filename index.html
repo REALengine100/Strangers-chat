@@ -186,7 +186,7 @@ const UI = [
   ["#rules li:nth-child(2)","গালি, হয়রানি, অশ্লীলতা ও প্রতারণা নিষেধ।","No abuse, harassment, obscenity or scams."],
   ["#rules li:nth-child(3)","নাম, নম্বর, ঠিকানা বা টাকা কাউকে দেবেন না।","Never share your name, number, address or money."],
   ["#rules summary","নিয়মাবলি","Rules"], ["#privacy summary","গোপনীয়তা","Privacy"], ["#menuBtn","☰ মেনু","☰ Menu"],
-  ["#privacy p","মেসেজ Cloudflare সার্ভারের মাধ্যমে পাঠানো হয়, সাধারণভাবে সংরক্ষণ করা হয় না। Report করলে শেষ ১০টি মেসেজ পর্যালোচনার জন্য সংরক্ষিত থাকে। অপর ব্যক্তি স্ক্রিনশট নিতে পারেন।","Messages pass through a Cloudflare server and are not normally stored (a report also keeps a hashed form of the IP address). A report keeps the last 10 messages for review. The other person can take screenshots."],
+  ["#privacy p","মেসেজ Cloudflare সার্ভারের মাধ্যমে পাঠানো হয়, সাধারণভাবে সংরক্ষণ করা হয় না (রিপোর্টের সাথে IP-র একটি সাংকেতিক রূপ রাখা হয়)। Report করলে শেষ ১০টি মেসেজ পর্যালোচনার জন্য সংরক্ষিত থাকে। অপর ব্যক্তি স্ক্রিনশট নিতে পারেন।","Messages pass through a Cloudflare server and are not normally stored (a report also keeps a hashed form of the IP address). A report keeps the last 10 messages for review. The other person can take screenshots."],
   ["#agree","চ্যাট শুরু করুন","Start chatting"]
 ];
 let lang = "bn", theme = "dark";
@@ -326,6 +326,7 @@ setInterval(() => ws && ws.readyState === 1 && ws.send("ping"), 30000);
 function send() {
   const text = input.value.trim();
   if (!text || !roomId || Date.now() - lastSent < 850) return;
+  if (ws.readyState !== 1) return add("মেসেজ পাঠানো যায়নি।", "err");
   lastSent = Date.now();
   input.value = "";
   post({ type: "msg", text });
@@ -401,6 +402,7 @@ $("reportBtn").onclick = async () => {
   if (reason.icon === "📞")
     await ask({ icon: "📞", title: L("জরুরি হলে ৯৯৯-এ কল করুন", "In an emergency, call 999"), text: L("রিপোর্ট সাথে সাথে দেখা নাও হতে পারে। শিশুর বিপদে ১০৯৮ নম্বরে কল করুন।", "A report may not be seen right away. For a child in danger, call 1098."), ok: L("ঠিক আছে", "OK"), single: true });
   start();
+  add("Report পাঠানো হয়েছে এবং ব্যক্তিটিকে Block করা হয়েছে।");
 };
 chat.addEventListener("click", async e => {
   if (!e.target.classList.contains("stranger") || $("reportBtn").disabled) return;
