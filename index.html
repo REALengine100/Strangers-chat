@@ -4,56 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
 <title>Stranger Chat BD</title>
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;700&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#17111f;--panel:#221a2e;--line:#3a2d4b;--text:#f6f1fa;--mute:#b4a6c4;--gold:#f2b84b;--rose:#e5536b}
-*{box-sizing:border-box}
-body{margin:0 auto;max-width:640px;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font-family:'Hind Siliguri',system-ui,sans-serif}
-header,footer,nav{display:flex;gap:8px;padding:10px 14px;background:var(--panel);flex-shrink:0;align-items:center}
-header{justify-content:space-between;border-bottom:1px solid var(--line)}
-header strong{font-size:19px;color:var(--gold)}
-nav{justify-content:center;background:none;padding:6px}
-main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
-.msg{max-width:80%;padding:9px 15px;border-radius:20px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}
-.me{align-self:flex-end;background:var(--gold);color:#2a1a05;border-bottom-right-radius:5px}
-.stranger{align-self:flex-start;background:var(--line);border-bottom-left-radius:5px}
-.sys,.err{align-self:center;text-align:center;font-size:14px;color:var(--mute)}
-.err{color:#ff9aaa}
-input:not([type]){flex:1;min-width:0;padding:12px 18px;border-radius:24px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-family:inherit;font-size:16px}
-button{padding:10px 16px;border:1px solid transparent;border-radius:24px;font:700 15px 'Hind Siliguri',sans-serif;background:var(--gold);color:#2a1a05;cursor:pointer}
-button:disabled,input:disabled{opacity:.4}
-#nextBtn{background:none;border-color:var(--gold);color:var(--gold)}
-#stopBtn,nav button{background:none;border-color:var(--rose);color:#ff9aaa}
-nav button{font-size:13px;padding:4px 16px}
-:focus-visible{outline:2px solid #fff;outline-offset:2px}
-header{padding:10px}
-header strong{font-size:16px;line-height:1.2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header div{display:flex;gap:6px;flex-shrink:0}
-header button{padding:7px 11px;font-size:14px}
-:root[data-theme=light]{--bg:#fbf8fd;--panel:#fff;--line:#e6dcef;--text:#22172e;--mute:#6b5b7d;--gold:#f2b84b;--rose:#c4304a}
-[data-theme=light] header strong,[data-theme=light] #gate h1,[data-theme=light] #nextBtn{color:#8a5a00}
-[data-theme=light] .me{color:#2a1a05}
-[data-theme=light] .err,[data-theme=light] #stopBtn,[data-theme=light] nav button{color:#b0233f}
-nav{flex-wrap:wrap}
-nav .tool{background:none;border-color:var(--line);color:var(--text)}
-#menuBtn{background:none;border-color:var(--line);color:var(--text)}
-#gate{position:fixed;inset:0;z-index:2;background:var(--bg);display:flex;flex-direction:column}
-#gate[hidden]{display:none}
-.wrap{flex:1;overflow-y:auto;width:100%;max-width:640px;margin:0 auto;padding:18px 16px;line-height:1.6}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:16px;font-size:14px}
-.top h1{margin:0;font-size:21px;color:var(--gold)}
-.card,#gate details{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:12px}
-#gate h2{margin:0 0 16px;font-size:26px;line-height:1.35}
-#agree{width:100%;padding:16px;font-size:18px}
-#ageNote,#anon{margin:10px 0 0;font-size:14px;color:var(--mute)}
-#anon{border-top:1px solid var(--line);padding-top:10px}
-#gate summary{cursor:pointer;font-weight:700}
-<!DOCTYPE html>
-<html lang="bn">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
-<title>Stranger Chat BD</title>
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://realengine100.github.io/Strangers-chat/">
 <meta property="og:title" content="Stranger Chat BD — অচেনা কারও সাথে কথা বলুন">
@@ -148,6 +98,17 @@ dialog::backdrop{background:rgba(10,5,18,.65);backdrop-filter:blur(6px)}
 #dNo{background:none;border-color:var(--line);color:var(--text)}
 #dOk.danger{background:#c4304a;color:#fff}
 .stranger{cursor:pointer}
+</style>
+<style>
+dialog{width:min(94vw,420px);max-height:92dvh;padding:22px 18px}
+#dList .opt{display:flex;align-items:center;gap:14px;text-align:left;border-radius:20px;padding:12px 14px;border:0;background:var(--bg)}
+#dList .opt.hot{background:rgba(229,83,107,.18)}
+.opt i{font-style:normal;font-size:26px;width:48px;height:48px;border-radius:15px;background:var(--panel);display:grid;place-items:center;flex-shrink:0}
+.opt b{display:block;font-size:17px}
+.opt small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+#dRow{flex-direction:column-reverse}
+#dRow button{flex:none;padding:14px;border-radius:18px}
+#dRow button[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -383,32 +344,35 @@ function block(message) {
 const L = (bn, en) => lang === "en" ? en : bn;
 
 // সুন্দর পপ-আপ: OK চাপলে true (অপশন থাকলে বাছাই করা অপশন)
+let picked = false;
 function ask({ icon, title, text = "", ok, danger, options, single }) {
   const dlg = $("dlg");
   if (dlg.open) return Promise.resolve(false);
-  let choice = options ? options[0] : true;
   $("dIcon").textContent = icon;
   $("dTitle").textContent = title;
   $("dText").textContent = text;
-  $("dList").replaceChildren(...(options || []).map((o, i) => {
-    const btn = document.createElement("button");
-    btn.textContent = o;
-    btn.className = i ? "" : "on";
-    btn.onclick = () => {
-      choice = o;
-      [...$("dList").children].forEach(c => c.className = c === btn ? "on" : "");
-    };
+  $("dList").replaceChildren(...(options || []).map(o => {
+    const btn = document.createElement("button"), tile = document.createElement("i"), words = document.createElement("span");
+    const b = document.createElement("b"), small = document.createElement("small");
+    btn.className = o.hot ? "opt hot" : "opt";
+    tile.textContent = o.icon;
+    b.textContent = o.title;
+    small.textContent = o.sub;
+    words.append(b, small);
+    btn.append(tile, words);
+    btn.onclick = () => { picked = o; dlg.close(); };
     return btn;
   }));
+  $("dOk").hidden = !!options;
   $("dOk").textContent = ok;
   $("dOk").className = danger ? "danger" : "";
   $("dNo").textContent = L("বাতিল", "Cancel");
   $("dNo").hidden = !!single;
   return new Promise(done => {
-    let result = false;
-    $("dOk").onclick = () => { result = choice; dlg.close(); };
+    picked = false;
+    $("dOk").onclick = () => { picked = true; dlg.close(); };
     $("dNo").onclick = () => dlg.close();
-    dlg.onclose = () => done(result);
+    dlg.onclose = () => done(picked);
     dlg.showModal();
   });
 }
@@ -420,18 +384,29 @@ $("blockBtn").onclick = async () => {
 };
 $("reportBtn").onclick = async () => {
   const who = other;
-  const reason = await ask({ icon: "🚩", title: L("রিপোর্ট করুন", "Report"), text: L("কী সমস্যা হয়েছে? শেষ ১০টি মেসেজ পাঠানো হবে।", "What happened? The last 10 messages will be sent."), ok: L("রিপোর্ট পাঠান", "Send report"), danger: true,
-    options: [L("গালি বা হয়রানি", "Abuse or harassment"), L("অশ্লীল কথা", "Sexual content"), L("প্রতারণা বা স্প্যাম", "Scam or spam"), L("১৮ বছরের কম মনে হচ্ছে", "Seems under 18")] });
+  const o = (icon, bn, en, subBn, subEn, hot) => ({ icon, hot, key: bn, title: L(bn, en), sub: L(subBn, subEn) });
+  const reason = await ask({ icon: "🚩", title: L("রিপোর্ট করে পরের জন", "Report and next"),
+    text: L("কারণ বাছাই করুন। চ্যাট শেষ হবে, শেষ ১০টি মেসেজ পর্যালোচনার জন্য জমা হবে এবং নতুন কাউকে খোঁজা হবে। মিথ্যা রিপোর্ট করলে ব্যান হতে পারেন।", "Pick a reason. The chat ends, the last 10 messages are saved for review and we find someone new. False reports can get you banned."),
+    options: [
+      o("📢", "স্প্যাম বা বিজ্ঞাপন", "Spam, ads or selling", "প্রচার, প্রতারণা, লিংক", "Promoting, scams, links"),
+      o("🤖", "বট বা AI", "Bot or AI", "আসল মানুষ মনে হচ্ছে না", "Not a real person"),
+      o("⚠️", "গালি বা হয়রানি", "Abuse or harassment", "হুমকি, অপমান, অশ্লীল বা ঘৃণামূলক কথা", "Threats, insults, sexual or hateful messages"),
+      o("🚨", "১৮ বছরের কম", "Under 18", "শিশু বা অপ্রাপ্তবয়স্ক মনে হচ্ছে", "Seems to be a child or under 18", true),
+      o("📞", "কেউ বিপদে থাকতে পারে", "Someone may be in danger", "অপরাধ, নিখোঁজ বা জীবনের ঝুঁকি", "A crime, a missing person, a threat to life", true)
+    ] });
   if (!reason || who !== other) return;
   if (ws.readyState !== 1) return add("Report পাঠানো যায়নি। আবার চেষ্টা করুন।", "err");
-  post({ type: "report", chat: "কারণ: " + reason + "\n" + history.join("\n") });
+  post({ type: "report", chat: "কারণ: " + reason.key + "\n" + history.join("\n") });
   block("Report পাঠানো হয়েছে এবং ব্যক্তিটিকে Block করা হয়েছে।");
+  if (reason.icon === "📞")
+    await ask({ icon: "📞", title: L("জরুরি হলে ৯৯৯-এ কল করুন", "In an emergency, call 999"), text: L("রিপোর্ট সাথে সাথে দেখা নাও হতে পারে। শিশুর বিপদে ১০৯৮ নম্বরে কল করুন।", "A report may not be seen right away. For a child in danger, call 1098."), ok: L("ঠিক আছে", "OK"), single: true });
+  start();
 };
 chat.addEventListener("click", async e => {
   if (!e.target.classList.contains("stranger") || $("reportBtn").disabled) return;
   const report = L("রিপোর্ট করুন", "Report"), stop = L("ব্লক করুন", "Block");
-  const pick = await ask({ icon: "⚙️", title: L("এই ব্যক্তি", "This person"), ok: L("এগিয়ে যান", "Continue"), options: [report, stop] });
-  if (pick) $(pick === report ? "reportBtn" : "blockBtn").click();
+  const pick = await ask({ icon: "⚙️", title: L("এই ব্যক্তি", "This person"), ok: L("এগিয়ে যান", "Continue"), options: [{ icon: "🚩", title: report, sub: "" }, { icon: "🚫", title: stop, sub: "" }] });
+  if (pick) $(pick.title === report ? "reportBtn" : "blockBtn").click();
 });
 
 let sound = true, audio;
