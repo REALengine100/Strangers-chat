@@ -73,6 +73,10 @@ button{transition:transform .12s}
 button:active:not(:disabled){transform:scale(.95)}
 button:disabled{box-shadow:none}
 header,footer,.tabs{background:var(--panel)}
+.msg[data-r]::after{content:attr(data-r) "  " attr(data-t);opacity:1}
+#reacts{align-self:flex-start;display:flex;flex-shrink:0;background:var(--panel);border:1px solid var(--line);border-radius:30px;padding:2px 6px}
+#reacts button{background:none;padding:6px 7px;font-size:25px}
+.msg.blur{filter:blur(6px);user-select:none}
 .msg{font-size:17px;padding:10px 16px 6px;box-shadow:0 4px 12px rgba(20,5,35,.16);animation:pop .18s ease-out}
 .msg::after{content:attr(data-t);display:block;text-align:right;font-size:11px;opacity:.65}
 .me{background:linear-gradient(135deg,#ffd77a,#eaa52f)}
@@ -117,7 +121,7 @@ dialog{width:min(94vw,420px);max-height:92dvh;padding:22px 18px}
 <div class="card"><h2 id="headline"></h2><button id="agree"></button><p id="ageNote"></p><p id="anon"></p></div>
 <details id="rules"><summary></summary><ul><li>বয়স অবশ্যই ১৮ বা তার বেশি হতে হবে।</li><li>গালি, হয়রানি, অশ্লীলতা ও প্রতারণা নিষেধ।</li><li>নাম, নম্বর, ঠিকানা বা টাকা কাউকে দেবেন না।</li></ul></details>
 <details id="privacy"><summary>গোপনীয়তা</summary><p>মেসেজ Cloudflare সার্ভারের মাধ্যমে পাঠানো হয়, সাধারণভাবে সংরক্ষণ করা হয় না (রিপোর্টের সাথে IP-র একটি সাংকেতিক রূপ রাখা হয়)। Report করলে শেষ ১০টি মেসেজ পর্যালোচনার জন্য সংরক্ষিত থাকে। অপর ব্যক্তি স্ক্রিনশট নিতে পারেন।</p></details>
-<div class="card tools"><button class="langBtn"></button><button class="themeBtn"></button><button id="shareBtn"></button><button class="soundBtn"></button></div>
+<div class="card tools"><button class="langBtn"></button><button class="themeBtn"></button><button id="shareBtn"></button><button class="soundBtn"></button><button id="savedBtn">📁</button></div>
 </div>
 <div class="tabs"><button id="tabHome"></button><button id="tabRules"></button><button id="tabPriv"></button></div>
 </div>
@@ -134,7 +138,7 @@ dialog{width:min(94vw,420px);max-height:92dvh;padding:22px 18px}
 <main id="chat" aria-live="polite">
   <div class="sys">শুধু ১৮ বছর বা তার বেশি বয়সীদের জন্য। নাম, ফোন নম্বর, ঠিকানা বা ছবি শেয়ার করবেন না।</div>
 </main>
-<nav><button id="reportBtn" disabled>Report</button><button id="blockBtn" disabled>Block</button><button class="tool langBtn"></button><button class="tool themeBtn"></button><button class="tool soundBtn"></button></nav>
+<nav><button id="reportBtn" disabled>Report</button><button id="blockBtn" disabled>Block</button><button class="tool" id="saveBtn" aria-label="Save chat">💾</button><button class="tool langBtn"></button><button class="tool themeBtn"></button><button class="tool soundBtn"></button></nav>
 <div id="typing" class="sys" hidden></div>
 <div id="emojis" hidden></div>
 <footer>
@@ -196,16 +200,16 @@ const tr = t => lang === "en" ? EN[t] || t : t;
 function apply() {
   const en = lang === "en";
   document.documentElement.lang = lang;
-  document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.theme = theme === "auto" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : theme;
   UI.forEach(([q, b, e]) => document.querySelector(q).textContent = en ? e : b);
   input.placeholder = en ? "Type a message..." : "মেসেজ লিখুন...";
   chat.querySelectorAll("[data-bn]").forEach(d => d.textContent = tr(d.dataset.bn));
   document.querySelectorAll(".langBtn").forEach(b => b.textContent = en ? "বাংলা" : "English");
-  document.querySelectorAll(".themeBtn").forEach(b => { b.textContent = theme === "dark" ? "☀️" : "🌙"; b.ariaLabel = "Light / Dark"; });
+  document.querySelectorAll(".themeBtn").forEach(b => { b.textContent = { dark: "🌙", light: "☀️", auto: "📱" }[theme]; b.ariaLabel = "Light / Dark"; });
   try { localStorage.setItem("lang", lang); localStorage.setItem("theme", theme); } catch {}
 }
 document.querySelectorAll(".langBtn").forEach(b => b.onclick = () => { lang = lang === "bn" ? "en" : "bn"; apply(); });
-document.querySelectorAll(".themeBtn").forEach(b => b.onclick = () => { theme = theme === "dark" ? "light" : "dark"; apply(); });
+document.querySelectorAll(".themeBtn").forEach(b => b.onclick = () => { theme = { dark: "light", light: "auto", auto: "dark" }[theme] || "dark"; apply(); });
 chat.querySelector(".sys").dataset.bn = chat.querySelector(".sys").textContent;
 apply();
 
@@ -290,14 +294,24 @@ function connect() {
       chat.textContent = "";
       add("কানেক্ট হয়েছে! হ্যালো বলুন।");
       beep();
+      if (new Date().getHours() < 5) add("রাতের সতর্কতা: নম্বর বা ঠিকানা দেবেন না, অচেনা কারও সাথে একা দেখা করতে যাবেন না।");
       ui("chatting");
       safety(true);
     }
     if (m.type === "msg" && roomId) {
+      const r = REACT.exec(m.text);
+      if (r) {
+        const d = chat.querySelectorAll(".msg")[r[1]];
+        // শুধু অন্য পক্ষের মেসেজে রিয়েক্ট করা যায়
+        if (d && d.classList.contains(m.mine ? "stranger" : "me")) {
+          if (r[2]) d.dataset.r = r[2]; else delete d.dataset.r;
+        }
+        return;
+      }
       if (!m.mine) beep();
       history.push((m.mine ? "reporter: " : "reported: ") + m.text);
       history = history.slice(-10);
-      add(m.text, "msg " + (m.mine ? "me" : "stranger"));
+      showMsg(m.text, m.mine);
     }
     if (m.type === "left" && roomId) {
       roomId = null;
@@ -327,6 +341,7 @@ function send() {
   const text = input.value.trim();
   if (!text || !roomId || Date.now() - lastSent < 850) return;
   if (ws.readyState !== 1) return add("মেসেজ পাঠানো যায়নি।", "err");
+  if (CONTACT.test(text)) return add("নম্বর, লিংক বা ইমেইল পাঠানো যাবে না।", "err");
   lastSent = Date.now();
   input.value = "";
   post({ type: "msg", text });
@@ -404,11 +419,30 @@ $("reportBtn").onclick = async () => {
   start();
   add("Report পাঠানো হয়েছে এবং ব্যক্তিটিকে Block করা হয়েছে।");
 };
-chat.addEventListener("click", async e => {
-  if (!e.target.classList.contains("stranger") || $("reportBtn").disabled) return;
-  const report = L("রিপোর্ট করুন", "Report"), stop = L("ব্লক করুন", "Block");
-  const pick = await ask({ icon: "⚙️", title: L("এই ব্যক্তি", "This person"), ok: L("এগিয়ে যান", "Continue"), options: [{ icon: "🚩", title: report, sub: "" }, { icon: "🚫", title: stop, sub: "" }] });
-  if (pick) $(pick.title === report ? "reportBtn" : "blockBtn").click();
+const EMOJI = ["❤️","😂","😮","😢","😡","👍"];
+const REACT = new RegExp("^::react::(\\d+)::(" + EMOJI.join("|") + "|)$");
+chat.addEventListener("click", e => {
+  const d = e.target;
+  if (d.classList.contains("blur")) return d.classList.remove("blur");
+  const open = $("reacts"), same = open && open.previousSibling === d;
+  if (open && !open.contains(d)) open.remove();
+  if (same || !roomId || !d.classList.contains("stranger")) return;
+  const bar = document.createElement("div");
+  bar.id = "reacts";
+  EMOJI.forEach(x => {
+    const btn = document.createElement("button");
+    btn.textContent = x;
+    btn.onclick = () => {
+      if (!roomId || ws.readyState !== 1 || Date.now() - lastSent < 850) return;
+      lastSent = Date.now();
+      const n = [...chat.querySelectorAll(".msg")].indexOf(d);
+      post({ type: "msg", text: "::react::" + n + "::" + (d.dataset.r === x ? "" : x) });
+      bar.remove();
+    };
+    bar.appendChild(btn);
+  });
+  d.after(bar);
+  bar.scrollIntoView({ block: "nearest" });
 });
 
 let sound = true, audio;
@@ -447,9 +481,60 @@ $("menuBtn").onclick = async () => {
 };
 
 $("matchBtn").onclick = $("nextBtn").onclick = start;
-$("stopBtn").onclick = () => { leave(); add("চ্যাট বন্ধ করা হয়েছে।"); };
+$("stopBtn").onclick = async () => {
+  const who = roomId;
+  if (who && (!await ask({ icon: "👋", title: L("চ্যাট ছাড়বেন?", "Leave this chat?"), ok: L("ছাড়ুন", "Leave") }) || who !== roomId)) return;
+  leave(); add("চ্যাট বন্ধ করা হয়েছে।");
+};
 $("sendBtn").onclick = send;
 input.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) send(); };
+
+// যোগ করা ফিচার
+const CONTACT = /(https?:\/\/|www\.|\S+@\S+\.\S+|\b[\w-]+\.(com|net|org|bd|me|xyz)\b|(?:[0-9০-৯][\s().-]*){10,})/i;
+const RUDE = /\b(fuck\w*|bitch|asshole|bastard)\b|শালা|হারামি|কুত্তার বাচ্চা/i;
+const HURT = /suicide|kill myself|want to die|আত্মহত্যা|মরে যেতে চাই|বাঁচতে চাই না|morte chai|more jete chai/i;
+const NAME = /your name|tomar (nam|name)|apnar (nam|name)|তোমার নাম|আপনার নাম/i;
+Object.assign(EN, {
+  "নম্বর, লিংক বা ইমেইল পাঠানো যাবে না।": "Numbers, links and emails cannot be sent.",
+  "রাতের সতর্কতা: নম্বর বা ঠিকানা দেবেন না, অচেনা কারও সাথে একা দেখা করতে যাবেন না।": "Late-night tip: never share your number or address, and never meet a stranger alone.",
+  "নাম বলা বাধ্যতামূলক নয়। চাইলে ডাকনাম ব্যবহার করুন।": "You don't have to share your name. A nickname is fine.",
+  "আপনি একা নন। এখনই বিপদ মনে হলে ৯৯৯-এ কল করুন, অথবা কান পেতে রই: ০৯৬১২-১১৯৯১১। বিশ্বস্ত কাউকেও জানান।": "You are not alone. If you are in danger now call 999, or Kaan Pete Roi: 09612-119911. Tell someone you trust too.",
+  "অপর ব্যক্তি কষ্টে থাকতে পারেন। সদয় থাকুন, ৯৯৯ বা কান পেতে রই (০৯৬১২-১১৯৯১১)-এর কথা জানান।": "The stranger may be struggling. Be kind and tell them about 999 or Kaan Pete Roi (09612-119911).",
+  "[যোগাযোগের তথ্য লুকানো হয়েছে]": "[contact details hidden]"
+});
+function showMsg(text, mine) {
+  const hidden = !mine && CONTACT.test(text);
+  add(hidden ? tr("[যোগাযোগের তথ্য লুকানো হয়েছে]") : text, "msg " + (mine ? "me" : "stranger") + (!mine && !hidden && RUDE.test(text) ? " blur" : ""));
+  if (HURT.test(text)) add(mine ? "আপনি একা নন। এখনই বিপদ মনে হলে ৯৯৯-এ কল করুন, অথবা কান পেতে রই: ০৯৬১২-১১৯৯১১। বিশ্বস্ত কাউকেও জানান।" : "অপর ব্যক্তি কষ্টে থাকতে পারেন। সদয় থাকুন, ৯৯৯ বা কান পেতে রই (০৯৬১২-১১৯৯১১)-এর কথা জানান।");
+  if (!mine && NAME.test(text)) add("নাম বলা বাধ্যতামূলক নয়। চাইলে ডাকনাম ব্যবহার করুন।");
+}
+
+// ফোনে ৭২ ঘণ্টার জন্য চ্যাট সেভ
+function savedChats() {
+  try {
+    const list = (JSON.parse(localStorage.getItem("saved")) || []).filter(c => Date.now() - c.at < 72 * 3600000);
+    localStorage.setItem("saved", JSON.stringify(list));
+    return list;
+  } catch { return []; }
+}
+const note = (title, text = "") => ask({ icon: "💾", title, text, ok: L("ঠিক আছে", "OK"), single: true });
+$("saveBtn").onclick = async () => {
+  const text = [...chat.querySelectorAll(".msg")].map(d => (d.classList.contains("me") ? L("আমি: ", "Me: ") : L("অপরিচিত: ", "Stranger: ")) + d.textContent).join("\n");
+  if (!text) return note(L("সেভ করার মতো মেসেজ নেই", "No messages to save"));
+  try {
+    localStorage.setItem("saved", JSON.stringify([...savedChats(), { at: Date.now(), text }].slice(-5)));
+    await note(L("সেভ হয়েছে", "Saved"), L("শুধু এই ফোনে, ৭২ ঘণ্টা থাকবে।", "Kept only on this phone, for 72 hours."));
+  } catch { await note(L("সেভ করা যায়নি", "Could not save")); }
+};
+$("savedBtn").onclick = async () => {
+  const list = savedChats().reverse();
+  if (!list.length) return note(L("কোনো সেভ করা চ্যাট নেই", "No saved chats"));
+  const c = await ask({ icon: "📁", title: L("সেভ করা চ্যাট", "Saved chats"), options: list.map(c => ({ icon: "💬", title: new Date(c.at).toLocaleString(), sub: c.text.slice(0, 40), text: c.text })) });
+  if (c && await ask({ icon: "💬", title: c.title, text: c.text, ok: L("মুছে ফেলুন", "Delete"), danger: true })) {
+    try { localStorage.setItem("saved", JSON.stringify(savedChats().filter(x => x.text !== c.text))); } catch {}
+  }
+};
+matchMedia("(prefers-color-scheme: light)").onchange = apply;
 
 connect();
 </script>
