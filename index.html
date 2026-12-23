@@ -140,6 +140,41 @@ button:disabled{box-shadow:none;filter:grayscale(.6)}
 #board{display:grid;grid-template-columns:repeat(3,52px);gap:5px;justify-content:center;margin:6px}
 #board button{height:52px;padding:0;font-size:24px;border-radius:12px;background:var(--bg);color:var(--text);border-color:var(--line)}
 </style>
+<style>
+.msg{touch-action:manipulation;user-select:none}
+#offline{background:#b3263f;color:#fff;text-align:center;font-size:14px;padding:6px;flex-shrink:0}
+#downWrap{position:relative;height:0;z-index:1}
+#downBtn{position:absolute;right:12px;bottom:8px;width:42px;height:42px;padding:0;font-size:20px;border-radius:50%;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+#offline[hidden],#downBtn[hidden]{display:none}
+</style>
+<style>
+/* ⋮ মেনু */
+header{position:relative}
+#moreBtn{background:none;border-color:var(--line);color:var(--text);padding:7px 13px;font-size:18px}
+nav{position:fixed;top:58px;right:max(8px,calc(50vw - 312px));z-index:1;width:min(300px,calc(100vw - 16px));display:none;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+nav.open{display:grid}
+nav button,nav .tool{border-radius:14px;padding:8px 4px;font-size:18px;line-height:1.3}
+nav button::after{display:block;font-size:12px;font-weight:500}
+#reportBtn,#blockBtn{font-size:15px}
+#saveBtn::after{content:"সেভ"}
+:root[lang=en] #saveBtn::after{content:"Save"}
+#iceBtn::after{content:"প্রশ্ন"}
+:root[lang=en] #iceBtn::after{content:"Question"}
+#gameBtn::after{content:"এটা না ওটা"}
+:root[lang=en] #gameBtn::after{content:"This or that"}
+#tttBtn::after{content:"টিক-ট্যাক-টো"}
+:root[lang=en] #tttBtn::after{content:"Tic-tac-toe"}
+nav .fontBtn::after{content:"ফন্ট"}
+:root[lang=en] nav .fontBtn::after{content:"Font"}
+nav .colorBtn::after{content:"রং"}
+:root[lang=en] nav .colorBtn::after{content:"Color"}
+nav .langBtn::after{content:"ভাষা"}
+:root[lang=en] nav .langBtn::after{content:"Language"}
+nav .themeBtn::after{content:"থিম"}
+:root[lang=en] nav .themeBtn::after{content:"Theme"}
+nav .soundBtn::after{content:"সাউন্ড"}
+:root[lang=en] nav .soundBtn::after{content:"Sound"}
+</style>
 </head>
 <body>
 <div id="gate"><div class="wrap">
@@ -153,12 +188,14 @@ button:disabled{box-shadow:none;filter:grayscale(.6)}
 </div>
 <dialog id="dlg"><div id="dIcon"></div><h3 id="dTitle"></h3><p id="dText"></p><div id="dList"></div>
 <div id="dRow"><button id="dNo"></button><button id="dOk"></button></div></dialog>
+<div id="offline" role="status" hidden></div>
 <header>
   <button id="menuBtn"></button>
   <div>
     <button id="matchBtn" disabled>Start</button>
     <button id="nextBtn" disabled>Next</button>
     <button id="stopBtn" disabled>Stop</button>
+    <button id="moreBtn" aria-label="More options" aria-expanded="false">⋮</button>
   </div>
 </header>
 <div id="timer" hidden></div>
@@ -166,6 +203,7 @@ button:disabled{box-shadow:none;filter:grayscale(.6)}
   <div class="sys">শুধু ১৮ বছর বা তার বেশি বয়সীদের জন্য। নাম, ফোন নম্বর, ঠিকানা বা ছবি শেয়ার করবেন না।</div>
 </main>
 <nav><button id="reportBtn" disabled>Report</button><button id="blockBtn" disabled>Block</button><button class="tool" id="saveBtn" aria-label="Save chat">💾</button><button class="tool" id="iceBtn" aria-label="Icebreaker" disabled>💬</button><button class="tool" id="gameBtn" aria-label="This or that" disabled>🎲</button><button class="tool" id="tttBtn" aria-label="Tic-tac-toe" disabled>⭕</button><button class="tool fontBtn" aria-label="Font size">🔤</button><button class="tool colorBtn" aria-label="Message color">🎨</button><button class="tool langBtn"></button><button class="tool themeBtn"></button><button class="tool soundBtn"></button></nav>
+<div id="downWrap"><button id="downBtn" aria-label="Scroll down" hidden>↓</button></div>
 <div id="typing" class="sys" hidden></div>
 <div id="emojis" hidden></div>
 <div id="ttt" hidden><div id="tttInfo"></div><div id="board"></div><button id="tttClose">✕</button></div>
@@ -248,8 +286,10 @@ function add(text, cls = "sys") {
   if (cls.startsWith("msg")) d.dataset.t = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   if (!cls.startsWith("msg")) d.dataset.bn = text;
   d.textContent = cls.startsWith("msg") ? text : tr(text);
+  const stay = !atBottom() && !cls.includes(" me");
   chat.appendChild(d);
-  chat.scrollTop = chat.scrollHeight;
+  if (!stay) chat.scrollTop = chat.scrollHeight;
+  updateDown();
 }
 
 function ui(state) {  // idle | searching | chatting
@@ -670,6 +710,45 @@ function drawBoard() {
 }
 $("tttBtn").onclick = () => sendText("::ttt::new");
 $("tttClose").onclick = () => { $("ttt").hidden = true; };
+
+function atBottom() { return chat.scrollHeight - chat.scrollTop - chat.clientHeight < 120; }
+function updateDown() { $("downBtn").hidden = atBottom(); }
+chat.addEventListener("scroll", updateDown);
+$("downBtn").onclick = () => { chat.scrollTop = chat.scrollHeight; updateDown(); };
+
+// ডাবল ট্যাপে ❤️
+let tapped = null, tappedAt = 0;
+chat.addEventListener("click", e => {
+  const d = e.target, double = d === tapped && Date.now() - tappedAt < 350;
+  tapped = d;
+  tappedAt = Date.now();
+  if (!double || !roomId || !d.classList.contains("stranger") || d.classList.contains("blur")) return;
+  tapped = null;
+  $("reacts")?.remove();
+  if (d.dataset.r !== "❤️") sendText("::react::" + [...chat.querySelectorAll(".msg")].indexOf(d) + "::❤️");
+});
+
+// অফলাইন বার্তা
+function netStatus() {
+  $("offline").textContent = L("📡 ইন্টারনেট সংযোগ নেই", "📡 No internet connection");
+  $("offline").hidden = navigator.onLine;
+}
+addEventListener("online", netStatus);
+addEventListener("offline", netStatus);
+netStatus();
+
+const menu = document.querySelector("nav");
+function openMenu(on) {
+  menu.classList.toggle("open", on);
+  $("moreBtn").setAttribute("aria-expanded", on);
+}
+$("moreBtn").onclick = () => openMenu(!menu.classList.contains("open"));
+// ভাষা, থিম, সাউন্ড, ফন্ট, রং বদলালে মেনু খোলা থাকবে
+document.addEventListener("click", e => {
+  if (e.target.closest("#moreBtn")) return;
+  const b = e.target.closest("nav button");
+  if (!menu.contains(e.target) || (b && !b.matches(".langBtn,.themeBtn,.soundBtn,.fontBtn,.colorBtn"))) openMenu(false);
+});
 
 connect();
 </script>
