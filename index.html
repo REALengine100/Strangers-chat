@@ -131,6 +131,15 @@ button:active:not(:disabled){transform:scale(.95);filter:brightness(.95)}
 button:disabled{box-shadow:none;filter:grayscale(.6)}
 @media (prefers-reduced-motion:reduce){button{transition:none}}
 </style>
+<style>
+.msg{font-size:var(--fs,17px)}
+.msg.me{background:var(--me,linear-gradient(135deg,#ffd77a,#eaa52f))}
+#timer{text-align:center;font-size:13px;color:var(--mute);padding:4px;flex-shrink:0}
+#ttt{flex-shrink:0;padding:8px;background:var(--panel);border-top:1px solid var(--line);text-align:center}
+#ttt[hidden],#timer[hidden]{display:none}
+#board{display:grid;grid-template-columns:repeat(3,52px);gap:5px;justify-content:center;margin:6px}
+#board button{height:52px;padding:0;font-size:24px;border-radius:12px;background:var(--bg);color:var(--text);border-color:var(--line)}
+</style>
 </head>
 <body>
 <div id="gate"><div class="wrap">
@@ -152,12 +161,14 @@ button:disabled{box-shadow:none;filter:grayscale(.6)}
     <button id="stopBtn" disabled>Stop</button>
   </div>
 </header>
+<div id="timer" hidden></div>
 <main id="chat" aria-live="polite">
   <div class="sys">শুধু ১৮ বছর বা তার বেশি বয়সীদের জন্য। নাম, ফোন নম্বর, ঠিকানা বা ছবি শেয়ার করবেন না।</div>
 </main>
-<nav><button id="reportBtn" disabled>Report</button><button id="blockBtn" disabled>Block</button><button class="tool" id="saveBtn" aria-label="Save chat">💾</button><button class="tool" id="iceBtn" aria-label="Icebreaker" disabled>💬</button><button class="tool" id="gameBtn" aria-label="This or that" disabled>🎲</button><button class="tool langBtn"></button><button class="tool themeBtn"></button><button class="tool soundBtn"></button></nav>
+<nav><button id="reportBtn" disabled>Report</button><button id="blockBtn" disabled>Block</button><button class="tool" id="saveBtn" aria-label="Save chat">💾</button><button class="tool" id="iceBtn" aria-label="Icebreaker" disabled>💬</button><button class="tool" id="gameBtn" aria-label="This or that" disabled>🎲</button><button class="tool" id="tttBtn" aria-label="Tic-tac-toe" disabled>⭕</button><button class="tool fontBtn" aria-label="Font size">🔤</button><button class="tool colorBtn" aria-label="Message color">🎨</button><button class="tool langBtn"></button><button class="tool themeBtn"></button><button class="tool soundBtn"></button></nav>
 <div id="typing" class="sys" hidden></div>
 <div id="emojis" hidden></div>
+<div id="ttt" hidden><div id="tttInfo"></div><div id="board"></div><button id="tttClose">✕</button></div>
 <div id="replyBar" hidden></div>
 <footer>
   <button id="emojiBtn" aria-label="Emoji" disabled>😊</button>
@@ -248,7 +259,9 @@ function ui(state) {  // idle | searching | chatting
   $("nextBtn").disabled = !chatting;
   $("sendBtn").disabled = input.disabled = $("emojiBtn").disabled = !chatting;
   if (!chatting) $("emojis").hidden = true;
-  $("iceBtn").disabled = $("gameBtn").disabled = !chatting;
+  $("iceBtn").disabled = $("gameBtn").disabled = $("tttBtn").disabled = !chatting;
+  clock(chatting);
+  if (!chatting) $("ttt").hidden = true;
   setReply("");
   if (chatting) input.focus();
 }
@@ -319,6 +332,9 @@ function connect() {
       safety(true);
     }
     if (m.type === "msg" && roomId) {
+      const t = /^::ttt::(new|[0-8])$/.exec(m.text);
+      if (t) return tttMove(t[1], m.mine);
+      if (!m.mine) alertNew();
       const r = REACT.exec(m.text);
       if (r) {
         const d = chat.querySelectorAll(".msg")[r[1]];
@@ -328,7 +344,7 @@ function connect() {
         }
         return;
       }
-      if (!m.mine) beep();
+      if (!m.mine && !m.text.startsWith("::ttt::")) beep();
       history.push((m.mine ? "reporter: " : "reported: ") + m.text);
       history = history.slice(-10);
       showMsg(m.text, m.mine);
@@ -581,6 +597,79 @@ const GAME = [["চা না কফি?","Tea or coffee?"],["পাহাড়
 const pick = list => { const x = list[Math.floor(Math.random() * list.length)]; return L(x[0], x[1]); };
 $("iceBtn").onclick = () => sendText(pick(ICE));
 $("gameBtn").onclick = () => sendText(L("🎲 এটা না ওটা: ", "🎲 This or that: ") + pick(GAME));
+
+// চ্যাট টাইমার
+let clockId;
+function clock(on) {
+  clearInterval(clockId);
+  if (!on) return;
+  const from = Date.now();
+  const show = () => {
+    const n = Math.floor((Date.now() - from) / 1000);
+    $("timer").textContent = "⏱ " + Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
+  };
+  $("timer").hidden = false;
+  show();
+  clockId = setInterval(show, 1000);
+}
+
+// ফন্ট সাইজ ও মেসেজের রং
+const SIZES = [15, 17, 21];
+const COLORS = ["linear-gradient(135deg,#ffd77a,#eaa52f)", "linear-gradient(135deg,#b9f0c9,#6fd391)", "linear-gradient(135deg,#bfe0ff,#7fbcf5)", "linear-gradient(135deg,#ffd0e0,#f59ab8)"];
+function choice(key, btnClass, list, prop, value) {
+  let i = 0;
+  try { i = Number(localStorage.getItem(key) ?? (key === "size" ? 1 : 0)) % list.length || 0; } catch {}
+  const set = () => document.documentElement.style.setProperty(prop, value(list[i]));
+  set();
+  document.querySelectorAll(btnClass).forEach(b => b.onclick = () => {
+    i = (i + 1) % list.length;
+    set();
+    try { localStorage.setItem(key, i); } catch {}
+  });
+}
+choice("size", ".fontBtn", SIZES, "--fs", n => n + "px");
+choice("color", ".colorBtn", COLORS, "--me", c => c);
+
+// নতুন মেসেজ অ্যালার্ট
+let unread = 0;
+function alertNew() {
+  if (document.hidden) document.title = "(" + ++unread + ") Stranger Chat BD";
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) { unread = 0; document.title = "Stranger Chat BD"; }
+});
+
+// টিক-ট্যাক-টো
+let cells = Array(9).fill(""), turn = "X", mark = "X";
+const winner = () => ["012","345","678","036","147","258","048","246"].map(l => [...l].map(i => cells[i])).find(([a, b, c]) => a && a === b && b === c)?.[0];
+function tttMove(move, mine) {
+  if (move === "new") {
+    cells = Array(9).fill("");
+    turn = "X";
+    mark = mine ? "X" : "O";
+    $("ttt").hidden = false;
+  } else {
+    if (cells[move] || winner() || (mine ? mark : mark === "X" ? "O" : "X") !== turn) return;
+    cells[move] = turn;
+    turn = turn === "X" ? "O" : "X";
+    if (!mine) $("ttt").hidden = false;
+  }
+  if (!mine) { alertNew(); beep(); }
+  drawBoard();
+}
+function drawBoard() {
+  const w = winner(), full = cells.every(Boolean);
+  $("tttInfo").textContent = L("আপনি ", "You are ") + mark + " · " + (w ? (w === mark ? L("আপনি জিতেছেন! 🎉", "You win! 🎉") : L("অপরিচিত জিতেছেন", "Stranger wins")) : full ? L("ড্র", "Draw") : turn === mark ? L("আপনার চাল", "Your turn") : L("অপরের চাল", "Their turn"));
+  $("board").replaceChildren(...cells.map((c, i) => {
+    const b = document.createElement("button");
+    b.textContent = c;
+    b.disabled = !!(c || w || turn !== mark);
+    b.onclick = () => sendText("::ttt::" + i);
+    return b;
+  }));
+}
+$("tttBtn").onclick = () => sendText("::ttt::new");
+$("tttClose").onclick = () => { $("ttt").hidden = true; };
 
 connect();
 </script>
