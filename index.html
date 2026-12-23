@@ -60,7 +60,7 @@ nav .tool{background:none;border-color:var(--line);color:var(--text)}
 <div class="top"><h1>Stranger Chat BD</h1><span>🟢 <b id="count">–</b> <span id="onlineLabel"></span></span></div>
 <div class="card"><h2 id="headline"></h2><button id="agree"></button><p id="ageNote"></p><p id="anon"></p></div>
 <details id="rules"><summary></summary><ul><li>বয়স অবশ্যই ১৮ বা তার বেশি হতে হবে।</li><li>গালি, হয়রানি, অশ্লীলতা ও প্রতারণা নিষেধ।</li><li>নাম, নম্বর, ঠিকানা বা টাকা কাউকে দেবেন না।</li></ul></details>
-<details id="privacy"><summary>গোপনীয়তা</summary><p>মেসেজ Google Firebase-এ রাখা হয় এবং চ্যাট শেষে মুছে ফেলার চেষ্টা করা হয়। Report করলে শেষ ১০টি মেসেজ পর্যালোচনার জন্য সংরক্ষিত থাকে। অপর ব্যক্তি স্ক্রিনশট নিতে পারেন।</p></details>
+<details id="privacy"><summary>গোপনীয়তা</summary><p>মেসেজ Cloudflare সার্ভারের মাধ্যমে পাঠানো হয়, সাধারণভাবে সংরক্ষণ করা হয় না। Report করলে শেষ ১০টি মেসেজ পর্যালোচনার জন্য সংরক্ষিত থাকে। অপর ব্যক্তি স্ক্রিনশট নিতে পারেন।</p></details>
 <div class="card tools"><button class="langBtn"></button><button class="themeBtn"></button></div>
 </div>
 <div class="tabs"><button id="tabHome"></button><button id="tabRules"></button><button id="tabPriv"></button></div>
@@ -83,25 +83,16 @@ nav .tool{background:none;border-color:var(--line);color:var(--text)}
 </footer>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, setPersistence, browserSessionPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, push, set, remove, onValue, onChildAdded, onDisconnect, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-const app = initializeApp({
-  apiKey: "AIzaSyCoOe09zFSIao5Hx_GgpDqnWJ-qjPcvBUU",
-  authDomain: "strangers-f7277.firebaseapp.com",
-  databaseURL: "https://strangers-f7277-default-rtdb.firebaseio.com",
-  projectId: "strangers-f7277",
-  appId: "1:169261971483:web:d7d9ef14025faabc8860be"
-});
-const db = getDatabase(app);
-const auth = getAuth(app);
+// নিচের লাইনে আপনার Cloudflare Worker-এর ঠিকানা বসবে
+const SERVER = "wss://stranger-chat.khanmuaz558.workers.dev";
 const $ = id => document.getElementById(id);
 const chat = $("chat"), input = $("input");
 
-let myId, roomId = null;
-let session = 0;      // প্রতিবার নতুন খোঁজে বাড়ে, পুরোনো কাজ বাতিল হয়
-let unsubs = [], timer;
+let roomId = null, ws;
+let myId = "";
+try { myId = sessionStorage.getItem("id") || ""; } catch {}
+if (!myId) myId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+try { sessionStorage.setItem("id", myId); } catch {}
 let other = null, history = [], lastSent = 0;
 let blocked = [];
 try { blocked = JSON.parse(sessionStorage.getItem("blocked")) || []; } catch {}
@@ -133,7 +124,7 @@ const UI = [
   ["#rules li:nth-child(2)","গালি, হয়রানি, অশ্লীলতা ও প্রতারণা নিষেধ।","No abuse, harassment, obscenity or scams."],
   ["#rules li:nth-child(3)","নাম, নম্বর, ঠিকানা বা টাকা কাউকে দেবেন না।","Never share your name, number, address or money."],
   ["#rules summary","নিয়মাবলি","Rules"], ["#privacy summary","গোপনীয়তা","Privacy"], ["#menuBtn","☰ মেনু","☰ Menu"],
-  ["#privacy p","মেসেজ Google Firebase-এ রাখা হয় এবং চ্যাট শেষে মুছে ফেলার চেষ্টা করা হয়। Report করলে শেষ ১০টি মেসেজ পর্যালোচনার জন্য সংরক্ষিত থাকে। অপর ব্যক্তি স্ক্রিনশট নিতে পারেন।","Messages are stored on Google Firebase and we try to delete them when a chat ends. A report keeps the last 10 messages for review. The other person can take screenshots."],
+  ["#privacy p","মেসেজ Cloudflare সার্ভারের মাধ্যমে পাঠানো হয়, সাধারণভাবে সংরক্ষণ করা হয় না। Report করলে শেষ ১০টি মেসেজ পর্যালোচনার জন্য সংরক্ষিত থাকে। অপর ব্যক্তি স্ক্রিনশট নিতে পারেন।","Messages pass through a Cloudflare server and are not normally stored. A report keeps the last 10 messages for review. The other person can take screenshots."],
   ["#agree","চ্যাট শুরু করুন","Start chatting"]
 ];
 let lang = "bn", theme = "dark";
@@ -174,126 +165,66 @@ function ui(state) {  // idle | searching | chatting
   if (chatting) input.focus();
 }
 
-function fail(e) {
-  console.error(e);
-  leave();
-  add("সমস্যা হয়েছে। ইন্টারনেট দেখে আবার Start চাপুন।", "err");
-}
+const post = data => ws && ws.readyState === 1 && ws.send(JSON.stringify(data));
 
-async function leave() {
-  session++;
-  clearTimeout(timer);
-  unsubs.forEach(u => u());
-  unsubs = [];
-  const old = roomId;
+function leave() {
   roomId = null;
   input.value = "";
   ui("idle");
-  if (!myId) return;
-  const waiting = ref(db, "waiting");
-  runTransaction(waiting, v => v === myId ? null : v, { applyLocally: false }).catch(() => {});
-  onDisconnect(waiting).cancel().catch(() => {});
-  remove(ref(db, `matches/${myId}`)).catch(() => {});
-  if (old) {
-    onDisconnect(ref(db, `rooms/${old}/left`)).cancel().catch(() => {});
-    set(ref(db, `rooms/${old}/left`), true).catch(() => {});
-  }
+  post({ type: "stop" });
 }
 
-async function start() {
-  await leave();
-  const my = session;
+function start() {
+  if (!ws || ws.readyState !== 1) return add("সার্ভারে সংযোগ হয়নি। পেজটি রিলোড করুন।", "err");
+  roomId = null;
+  other = null; history = []; safety(false);
   chat.textContent = "";
   add("অপরিচিত কাউকে খোঁজা হচ্ছে...");
   ui("searching");
-  other = null; history = []; safety(false);
-  try {
-    await remove(ref(db, `matches/${myId}`));
-    if (my !== session) return;
-    unsubs.push(onValue(ref(db, `matches/${myId}`), s => {
-      if (my === session && s.val() && !roomId) enter(s.val(), null, my);
-    }, fail));
-
-    let partner = null;
-    const waiting = ref(db, "waiting");
-    const result = await runTransaction(waiting, v => {
-      if (blocked.includes(v)) return;
-      partner = v && v !== myId ? v : null;
-      return partner ? null : myId;
-    }, { applyLocally: false });
-
-    if (my !== session) return;
-    if (!result.committed) { timer = setTimeout(start, 3000); return; }
-    if (!partner) {
-      await onDisconnect(waiting).remove();
-      return;
-    }
-    const id = push(ref(db, "rooms")).key;
-    await set(ref(db, `rooms/${id}`), { users: { [myId]: true, [partner]: true } });
-    if (my !== session) return;
-    await set(ref(db, `matches/${partner}`), id);
-    if (my === session) enter(id, partner, my);
-  } catch (e) {
-    if (my === session) fail(e);
-  }
+  post({ type: "find", blocked });
 }
 
-async function enter(id, partner, my) {
-  roomId = id;
-  const path = `rooms/${id}`;
-  try {
-    onDisconnect(ref(db, "waiting")).cancel();
-    remove(ref(db, `matches/${myId}`));
-    await onDisconnect(ref(db, `${path}/left`)).set(true);
-    await set(ref(db, `${path}/joined/${myId}`), true);
-    if (my !== session) return;
-    chat.textContent = "";
-    add("কানেক্ট হচ্ছে...");
-
-    // সঙ্গী ৮ সেকেন্ডে না এলে আবার খোঁজা হবে
-    if (partner) timer = setTimeout(start, 8000);
-
-    let ready = false;
-    unsubs.push(onValue(ref(db, `${path}/joined`), s => {
-      if (ready || Object.keys(s.val() || {}).length < 2) return;
-      ready = true;
-      other = Object.keys(s.val()).find(k => k !== myId);
-      if (blocked.includes(other)) return start();
-      safety(true);
-      clearTimeout(timer);
+function connect() {
+  ws = new WebSocket(`${SERVER}/?id=${myId}`);
+  ws.onopen = () => ui("idle");
+  ws.onmessage = e => {
+    if (e.data === "pong") return;
+    const m = JSON.parse(e.data);
+    if (m.type === "online") $("count").textContent = m.n;
+    if (m.type === "matched") {
+      roomId = other = m.other;
       chat.textContent = "";
       add("কানেক্ট হয়েছে! হ্যালো বলুন।");
       ui("chatting");
-      unsubs.push(onChildAdded(ref(db, `${path}/messages`), m => {
-        const v = m.val();
-        history.push((v.sender === myId ? "reporter: " : "reported: ") + v.text);
-        history = history.slice(-10);
-        add(v.text, "msg " + (v.sender === myId ? "me" : "stranger"));
-      }));
-    }, fail));
-
-    unsubs.push(onValue(ref(db, `${path}/left`), s => {
-      if (!s.val() || my !== session) return;
+      safety(true);
+    }
+    if (m.type === "msg" && roomId) {
+      history.push((m.mine ? "reporter: " : "reported: ") + m.text);
+      history = history.slice(-10);
+      add(m.text, "msg " + (m.mine ? "me" : "stranger"));
+    }
+    if (m.type === "left" && roomId) {
       roomId = null;
-      leave();
-      remove(ref(db, path)).catch(() => {});   // চ্যাট মুছে ফেলা
+      ui("idle");
       add("অপরিচিত ব্যক্তি চলে গেছেন। Start চেপে নতুন কাউকে খুঁজুন।");
-    }, fail));
-  } catch (e) {
-    if (my === session) fail(e);
-  }
+    }
+  };
+  ws.onclose = () => {
+    if (!$("stopBtn").disabled) add("সমস্যা হয়েছে। ইন্টারনেট দেখে আবার Start চাপুন।", "err");
+    roomId = null;
+    ui("idle");
+    $("matchBtn").disabled = true;
+    setTimeout(connect, 3000);
+  };
 }
+setInterval(() => ws && ws.readyState === 1 && ws.send("ping"), 30000);
 
-async function send() {
+function send() {
   const text = input.value.trim();
-  if (!text || !roomId || Date.now() - lastSent < 800) return;
+  if (!text || !roomId || Date.now() - lastSent < 850) return;
   lastSent = Date.now();
   input.value = "";
-  try {
-    await push(ref(db, `rooms/${roomId}/messages`), { sender: myId, text });
-  } catch (e) {
-    add("মেসেজ পাঠানো যায়নি।", "err");
-  }
+  post({ type: "msg", text });
 }
 
 function safety(on) {
@@ -309,12 +240,10 @@ function block(message) {
 $("blockBtn").onclick = () => {
   if (confirm(tr("এই ব্যক্তিকে Block করবেন?"))) block("Block করা হয়েছে।");
 };
-$("reportBtn").onclick = async () => {
+$("reportBtn").onclick = () => {
   if (!confirm(tr("হয়রানি বা নিয়ম ভাঙার জন্য Report করবেন?"))) return;
-  try {
-    await set(push(ref(db, "reports")), { reporter: myId, reported: other, chat: history.join("\n"), at: serverTimestamp() });
-    block("Report পাঠানো হয়েছে এবং ব্যক্তিটিকে Block করা হয়েছে।");
-  } catch { add("Report পাঠানো যায়নি। আবার চেষ্টা করুন।", "err"); }
+  if (!post({ type: "report", chat: history.join("\n") }) && ws.readyState !== 1) return add("Report পাঠানো যায়নি। আবার চেষ্টা করুন।", "err");
+  block("Report পাঠানো হয়েছে এবং ব্যক্তিটিকে Block করা হয়েছে।");
 };
 $("agree").onclick = () => {
   $("gate").hidden = true;
@@ -333,19 +262,7 @@ $("stopBtn").onclick = () => { leave(); add("চ্যাট বন্ধ কর
 $("sendBtn").onclick = send;
 input.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) send(); };
 
-try {
-  await setPersistence(auth, browserSessionPersistence);
-  myId = (await signInAnonymously(auth)).user.uid;
-  ui("idle");
-  const me = ref(db, `presence/${myId}`);
-  onValue(ref(db, ".info/connected"), s => {
-    if (s.val()) onDisconnect(me).remove().then(() => set(me, true)).catch(console.error);
-  });
-  onValue(ref(db, "presence"), s => $("count").textContent = s.size);
-} catch (e) {
-  console.error(e);
-  add("সার্ভারে সংযোগ হয়নি। পেজটি রিলোড করুন।", "err");
-}
+connect();
 </script>
 </body>
 </html>
