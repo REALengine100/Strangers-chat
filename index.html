@@ -4,25 +4,43 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
 <title>Stranger Chat BD</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
+:root{--bg:#17111f;--panel:#221a2e;--line:#3a2d4b;--text:#f6f1fa;--mute:#b4a6c4;--gold:#f2b84b;--rose:#e5536b}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
-header,footer{background:#1e293b;display:flex;gap:8px;padding:10px 12px;flex-shrink:0;align-items:center}
-header{justify-content:space-between}
-main{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
-.msg{max-width:80%;padding:10px 14px;border-radius:14px;line-height:1.5;overflow-wrap:anywhere}
-.me{align-self:flex-end;background:#2563eb}
-.stranger{align-self:flex-start;background:#334155}
-.sys,.err{align-self:center;text-align:center;font-size:13px;color:#94a3b8}
-.err{color:#fca5a5}
-input{flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:16px}
-button{padding:10px 14px;border:0;border-radius:10px;font-weight:700;background:#22c55e;color:#052e16;cursor:pointer}
-button:disabled,input:disabled{opacity:.45}
-#nextBtn{background:#eab308}
-#stopBtn{background:#ef4444;color:#fff}
+body{margin:0 auto;max-width:640px;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font-family:'Hind Siliguri',system-ui,sans-serif}
+header,footer,nav{display:flex;gap:8px;padding:10px 14px;background:var(--panel);flex-shrink:0;align-items:center}
+header{justify-content:space-between;border-bottom:1px solid var(--line)}
+header strong{font-size:19px;color:var(--gold)}
+nav{justify-content:center;background:none;padding:6px}
+main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:80%;padding:9px 15px;border-radius:20px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}
+.me{align-self:flex-end;background:var(--gold);color:#2a1a05;border-bottom-right-radius:5px}
+.stranger{align-self:flex-start;background:var(--line);border-bottom-left-radius:5px}
+.sys,.err{align-self:center;text-align:center;font-size:14px;color:var(--mute)}
+.err{color:#ff9aaa}
+input:not([type]){flex:1;min-width:0;padding:12px 18px;border-radius:24px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-family:inherit;font-size:16px}
+button{padding:10px 16px;border:1px solid transparent;border-radius:24px;font:700 15px 'Hind Siliguri',sans-serif;background:var(--gold);color:#2a1a05;cursor:pointer}
+button:disabled,input:disabled{opacity:.4}
+#nextBtn{background:none;border-color:var(--gold);color:var(--gold)}
+#stopBtn,nav button{background:none;border-color:var(--rose);color:#ff9aaa}
+nav button{font-size:13px;padding:4px 16px}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#gate{position:fixed;inset:0;z-index:2;background:var(--bg);overflow-y:auto;display:flex;padding:24px}
+#gate[hidden]{display:none}
+#gate div{margin:auto;max-width:400px;line-height:1.7}
+#gate h1{color:var(--gold);margin:0;font-size:32px}
+#gate button{width:100%;margin-top:16px}
 </style>
 </head>
 <body>
+<div id="gate"><div>
+<h1>Stranger Chat BD</h1>
+<p>অচেনা কারও সাথে মন খুলে কথা বলুন।</p>
+<ul><li>বয়স অবশ্যই ১৮ বা তার বেশি হতে হবে।</li><li>গালি, হয়রানি, অশ্লীলতা ও প্রতারণা নিষেধ।</li><li>নাম, নম্বর, ঠিকানা বা টাকা কাউকে দেবেন না।</li></ul>
+<details><summary>গোপনীয়তা</summary><p>মেসেজ Google Firebase-এ রাখা হয় এবং চ্যাট শেষে মুছে ফেলার চেষ্টা করা হয়। Report করলে শেষ ১০টি মেসেজ পর্যালোচনার জন্য সংরক্ষিত থাকে। অপর ব্যক্তি স্ক্রিনশট নিতে পারেন।</p></details>
+<button id="agree">আমার বয়স ১৮+, নিয়ম মানছি</button>
+</div></div>
 <header>
   <strong>Stranger Chat BD</strong>
   <div>
@@ -34,6 +52,7 @@ button:disabled,input:disabled{opacity:.45}
 <main id="chat" aria-live="polite">
   <div class="sys">শুধু ১৮ বছর বা তার বেশি বয়সীদের জন্য। নাম, ফোন নম্বর, ঠিকানা বা ছবি শেয়ার করবেন না।</div>
 </main>
+<nav><button id="reportBtn" disabled>Report</button><button id="blockBtn" disabled>Block</button></nav>
 <footer>
   <input id="input" placeholder="মেসেজ লিখুন..." maxlength="500" disabled autocomplete="off">
   <button id="sendBtn" disabled>Send</button>
@@ -41,8 +60,8 @@ button:disabled,input:disabled{opacity:.45}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, setPersistence, inMemoryPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, push, set, remove, onValue, onChildAdded, onDisconnect, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getAuth, setPersistence, browserSessionPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, push, set, remove, onValue, onChildAdded, onDisconnect, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const app = initializeApp({
   apiKey: "AIzaSyCoOe09zFSIao5Hx_GgpDqnWJ-qjPcvBUU",
@@ -59,6 +78,9 @@ const chat = $("chat"), input = $("input");
 let myId, roomId = null;
 let session = 0;      // প্রতিবার নতুন খোঁজে বাড়ে, পুরোনো কাজ বাতিল হয়
 let unsubs = [], timer;
+let other = null, history = [], lastSent = 0;
+let blocked = [];
+try { blocked = JSON.parse(sessionStorage.getItem("blocked")) || []; } catch {}
 
 function add(text, cls = "sys") {
   const d = document.createElement("div");
@@ -109,6 +131,7 @@ async function start() {
   chat.textContent = "";
   add("অপরিচিত কাউকে খোঁজা হচ্ছে...");
   ui("searching");
+  other = null; history = []; safety(false);
   try {
     await remove(ref(db, `matches/${myId}`));
     if (my !== session) return;
@@ -118,12 +141,14 @@ async function start() {
 
     let partner = null;
     const waiting = ref(db, "waiting");
-    await runTransaction(waiting, v => {
+    const result = await runTransaction(waiting, v => {
+      if (blocked.includes(v)) return;
       partner = v && v !== myId ? v : null;
       return partner ? null : myId;
     }, { applyLocally: false });
 
-    if (my !== session) return leave();
+    if (my !== session) return;
+    if (!result.committed) { timer = setTimeout(start, 3000); return; }
     if (!partner) {
       await onDisconnect(waiting).remove();
       return;
@@ -157,12 +182,17 @@ async function enter(id, partner, my) {
     unsubs.push(onValue(ref(db, `${path}/joined`), s => {
       if (ready || Object.keys(s.val() || {}).length < 2) return;
       ready = true;
+      other = Object.keys(s.val()).find(k => k !== myId);
+      if (blocked.includes(other)) return start();
+      safety(true);
       clearTimeout(timer);
       chat.textContent = "";
       add("কানেক্ট হয়েছে! হ্যালো বলুন।");
       ui("chatting");
       unsubs.push(onChildAdded(ref(db, `${path}/messages`), m => {
         const v = m.val();
+        history.push((v.sender === myId ? "reporter: " : "reported: ") + v.text);
+        history = history.slice(-10);
         add(v.text, "msg " + (v.sender === myId ? "me" : "stranger"));
       }));
     }, fail));
@@ -181,7 +211,8 @@ async function enter(id, partner, my) {
 
 async function send() {
   const text = input.value.trim();
-  if (!text || !roomId) return;
+  if (!text || !roomId || Date.now() - lastSent < 800) return;
+  lastSent = Date.now();
   input.value = "";
   try {
     await push(ref(db, `rooms/${roomId}/messages`), { sender: myId, text });
@@ -190,13 +221,35 @@ async function send() {
   }
 }
 
+function safety(on) {
+  $("reportBtn").disabled = $("blockBtn").disabled = !on;
+}
+function block(message) {
+  blocked.push(other);
+  try { sessionStorage.setItem("blocked", JSON.stringify(blocked)); } catch {}
+  safety(false);
+  leave();
+  add(message);
+}
+$("blockBtn").onclick = () => {
+  if (confirm("এই ব্যক্তিকে Block করবেন?")) block("Block করা হয়েছে।");
+};
+$("reportBtn").onclick = async () => {
+  if (!confirm("হয়রানি বা নিয়ম ভাঙার জন্য Report করবেন?")) return;
+  try {
+    await set(push(ref(db, "reports")), { reporter: myId, reported: other, chat: history.join("\n"), at: serverTimestamp() });
+    block("Report পাঠানো হয়েছে এবং ব্যক্তিটিকে Block করা হয়েছে।");
+  } catch { add("Report পাঠানো যায়নি। আবার চেষ্টা করুন।", "err"); }
+};
+$("agree").onclick = () => { $("gate").hidden = true; };
+
 $("matchBtn").onclick = $("nextBtn").onclick = start;
 $("stopBtn").onclick = () => { leave(); add("চ্যাট বন্ধ করা হয়েছে।"); };
 $("sendBtn").onclick = send;
 input.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) send(); };
 
 try {
-  await setPersistence(auth, inMemoryPersistence);
+  await setPersistence(auth, browserSessionPersistence);
   myId = (await signInAnonymously(auth)).user.uid;
   ui("idle");
 } catch (e) {
