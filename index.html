@@ -76,6 +76,8 @@ header,footer,.tabs{background:var(--panel)}
 .msg[data-r]::after{content:attr(data-r) "  " attr(data-t);opacity:1}
 #reacts{align-self:flex-start;display:flex;flex-shrink:0;background:var(--panel);border:1px solid var(--line);border-radius:30px;padding:2px 6px}
 #reacts button{background:none;padding:6px 7px;font-size:25px}
+.msg[data-q]::before{content:"↩ " attr(data-q);display:block;font-size:13px;opacity:.7;border-left:3px solid currentColor;padding-left:8px;margin-bottom:4px}
+#replyBar{padding:8px 14px;background:var(--panel);border-top:1px solid var(--line);font-size:14px;color:var(--mute);cursor:pointer;flex-shrink:0}
 .msg.blur{filter:blur(6px);user-select:none}
 .msg{font-size:17px;padding:10px 16px 6px;box-shadow:0 4px 12px rgba(20,5,35,.16);animation:pop .18s ease-out}
 .msg::after{content:attr(data-t);display:block;text-align:right;font-size:11px;opacity:.65}
@@ -138,9 +140,10 @@ dialog{width:min(94vw,420px);max-height:92dvh;padding:22px 18px}
 <main id="chat" aria-live="polite">
   <div class="sys">শুধু ১৮ বছর বা তার বেশি বয়সীদের জন্য। নাম, ফোন নম্বর, ঠিকানা বা ছবি শেয়ার করবেন না।</div>
 </main>
-<nav><button id="reportBtn" disabled>Report</button><button id="blockBtn" disabled>Block</button><button class="tool" id="saveBtn" aria-label="Save chat">💾</button><button class="tool langBtn"></button><button class="tool themeBtn"></button><button class="tool soundBtn"></button></nav>
+<nav><button id="reportBtn" disabled>Report</button><button id="blockBtn" disabled>Block</button><button class="tool" id="saveBtn" aria-label="Save chat">💾</button><button class="tool" id="iceBtn" aria-label="Icebreaker" disabled>💬</button><button class="tool" id="gameBtn" aria-label="This or that" disabled>🎲</button><button class="tool langBtn"></button><button class="tool themeBtn"></button><button class="tool soundBtn"></button></nav>
 <div id="typing" class="sys" hidden></div>
 <div id="emojis" hidden></div>
+<div id="replyBar" hidden></div>
 <footer>
   <button id="emojiBtn" aria-label="Emoji" disabled>😊</button>
   <input id="input" placeholder="মেসেজ লিখুন..." maxlength="500" disabled autocomplete="off">
@@ -230,6 +233,8 @@ function ui(state) {  // idle | searching | chatting
   $("nextBtn").disabled = !chatting;
   $("sendBtn").disabled = input.disabled = $("emojiBtn").disabled = !chatting;
   if (!chatting) $("emojis").hidden = true;
+  $("iceBtn").disabled = $("gameBtn").disabled = !chatting;
+  setReply("");
   if (chatting) input.focus();
 }
 
@@ -337,14 +342,19 @@ function connect() {
 }
 setInterval(() => ws && ws.readyState === 1 && ws.send("ping"), 30000);
 
+function sendText(text) {
+  if (!text || !roomId || Date.now() - lastSent < 850) return false;
+  if (ws.readyState !== 1) { add("মেসেজ পাঠানো যায়নি।", "err"); return false; }
+  if (CONTACT.test(text)) { add("নম্বর, লিংক বা ইমেইল পাঠানো যাবে না।", "err"); return false; }
+  lastSent = Date.now();
+  post({ type: "msg", text });
+  return true;
+}
 function send() {
   const text = input.value.trim();
-  if (!text || !roomId || Date.now() - lastSent < 850) return;
-  if (ws.readyState !== 1) return add("মেসেজ পাঠানো যায়নি।", "err");
-  if (CONTACT.test(text)) return add("নম্বর, লিংক বা ইমেইল পাঠানো যাবে না।", "err");
-  lastSent = Date.now();
-  input.value = "";
-  post({ type: "msg", text });
+  if (!text) return;
+  const full = replyTo ? ("↩ " + replyTo + "\n" + text).slice(0, 500) : text;
+  if (sendText(full)) { input.value = ""; setReply(""); }
 }
 
 function safety(on) {
@@ -441,6 +451,11 @@ chat.addEventListener("click", e => {
     };
     bar.appendChild(btn);
   });
+  const re = document.createElement("button");
+  re.textContent = "↩️";
+  re.ariaLabel = "Reply";
+  re.onclick = () => { const t = d.textContent.replace(/\s+/g, " "); setReply(t.length > 40 ? t.slice(0, 40) + "…" : t); bar.remove(); input.focus(); };
+  bar.appendChild(re);
   d.after(bar);
   bar.scrollIntoView({ block: "nearest" });
 });
@@ -502,9 +517,11 @@ Object.assign(EN, {
   "অপর ব্যক্তি কষ্টে থাকতে পারেন। সদয় থাকুন, ৯৯৯ বা কান পেতে রই (০৯৬১২-১১৯৯১১)-এর কথা জানান।": "The stranger may be struggling. Be kind and tell them about 999 or Kaan Pete Roi (09612-119911).",
   "[যোগাযোগের তথ্য লুকানো হয়েছে]": "[contact details hidden]"
 });
-function showMsg(text, mine) {
+function showMsg(raw, mine) {
+  const q = /^↩ (.{1,60})\n([\s\S]+)$/.exec(raw), text = q ? q[2] : raw;
   const hidden = !mine && CONTACT.test(text);
   add(hidden ? tr("[যোগাযোগের তথ্য লুকানো হয়েছে]") : text, "msg " + (mine ? "me" : "stranger") + (!mine && !hidden && RUDE.test(text) ? " blur" : ""));
+  if (q) chat.querySelectorAll(".msg")[chat.querySelectorAll(".msg").length - 1].dataset.q = CONTACT.test(q[1]) ? "…" : q[1];
   if (HURT.test(text)) add(mine ? "আপনি একা নন। এখনই বিপদ মনে হলে ৯৯৯-এ কল করুন, অথবা কান পেতে রই: ০৯৬১২-১১৯৯১১। বিশ্বস্ত কাউকেও জানান।" : "অপর ব্যক্তি কষ্টে থাকতে পারেন। সদয় থাকুন, ৯৯৯ বা কান পেতে রই (০৯৬১২-১১৯৯১১)-এর কথা জানান।");
   if (!mine && NAME.test(text)) add("নাম বলা বাধ্যতামূলক নয়। চাইলে ডাকনাম ব্যবহার করুন।");
 }
@@ -535,6 +552,20 @@ $("savedBtn").onclick = async () => {
   }
 };
 matchMedia("(prefers-color-scheme: light)").onchange = apply;
+
+let replyTo = "";
+function setReply(t) {
+  replyTo = t;
+  $("replyBar").hidden = !t;
+  $("replyBar").textContent = t ? "↩ " + t + "  ✕" : "";
+}
+$("replyBar").onclick = () => setReply("");
+
+const ICE = [["আজকের দিন কেমন গেল?","How was your day?"],["অবসরে কী করতে ভালো লাগে?","What do you like doing in your free time?"],["শেষ কোন সিনেমাটা ভালো লেগেছে?","What was the last film you enjoyed?"],["প্রিয় খাবার কী?","What is your favourite food?"],["কোথাও ঘুরতে যেতে পারলে কোথায় যেতেন?","If you could travel anywhere, where would you go?"],["ইদানীং কোন গান বেশি শুনছেন?","What music are you into lately?"]];
+const GAME = [["চা না কফি?","Tea or coffee?"],["পাহাড় না সমুদ্র?","Hills or sea?"],["বই না সিনেমা?","Books or films?"],["সকাল না রাত?","Morning or night?"],["ক্রিকেট না ফুটবল?","Cricket or football?"],["বিরিয়ানি না খিচুড়ি?","Biryani or khichuri?"],["বর্ষা না শীত?","Monsoon or winter?"]];
+const pick = list => { const x = list[Math.floor(Math.random() * list.length)]; return L(x[0], x[1]); };
+$("iceBtn").onclick = () => sendText(pick(ICE));
+$("gameBtn").onclick = () => sendText(L("🎲 এটা না ওটা: ", "🎲 This or that: ") + pick(GAME));
 
 connect();
 </script>
