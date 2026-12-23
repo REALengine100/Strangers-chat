@@ -26,23 +26,47 @@ button:disabled,input:disabled{opacity:.4}
 #stopBtn,nav button{background:none;border-color:var(--rose);color:#ff9aaa}
 nav button{font-size:13px;padding:4px 16px}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
-#gate{position:fixed;inset:0;z-index:2;background:var(--bg);overflow-y:auto;display:flex;padding:24px}
+header{padding:10px}
+header strong{font-size:16px;line-height:1.2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header div{display:flex;gap:6px;flex-shrink:0}
+header button{padding:7px 11px;font-size:14px}
+:root[data-theme=light]{--bg:#fbf8fd;--panel:#fff;--line:#e6dcef;--text:#22172e;--mute:#6b5b7d;--gold:#f2b84b;--rose:#c4304a}
+[data-theme=light] header strong,[data-theme=light] #gate h1,[data-theme=light] #nextBtn{color:#8a5a00}
+[data-theme=light] .me{color:#2a1a05}
+[data-theme=light] .err,[data-theme=light] #stopBtn,[data-theme=light] nav button{color:#b0233f}
+nav{flex-wrap:wrap}
+nav .tool{background:none;border-color:var(--line);color:var(--text)}
+#menuBtn{background:none;border-color:var(--line);color:var(--text)}
+#gate{position:fixed;inset:0;z-index:2;background:var(--bg);display:flex;flex-direction:column}
 #gate[hidden]{display:none}
-#gate div{margin:auto;max-width:400px;line-height:1.7}
-#gate h1{color:var(--gold);margin:0;font-size:32px}
-#gate button{width:100%;margin-top:16px}
+.wrap{flex:1;overflow-y:auto;width:100%;max-width:640px;margin:0 auto;padding:18px 16px;line-height:1.6}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:16px;font-size:14px}
+.top h1{margin:0;font-size:21px;color:var(--gold)}
+.card,#gate details{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:12px}
+#gate h2{margin:0 0 16px;font-size:26px;line-height:1.35}
+#agree{width:100%;padding:16px;font-size:18px}
+#ageNote,#anon{margin:10px 0 0;font-size:14px;color:var(--mute)}
+#anon{border-top:1px solid var(--line);padding-top:10px}
+#gate summary{cursor:pointer;font-weight:700}
+.tools{display:flex;gap:8px;justify-content:center}
+.tools button{background:none;border-color:var(--line);color:var(--text)}
+.tabs{display:flex;background:var(--panel);border-top:1px solid var(--line);padding:6px}
+.tabs button{flex:1;background:none;color:var(--text)}
+[data-theme=light] .top h1{color:#8a5a00}
 </style>
 </head>
 <body>
-<div id="gate"><div>
-<h1>Stranger Chat BD</h1>
-<p>অচেনা কারও সাথে মন খুলে কথা বলুন।</p>
-<ul><li>বয়স অবশ্যই ১৮ বা তার বেশি হতে হবে।</li><li>গালি, হয়রানি, অশ্লীলতা ও প্রতারণা নিষেধ।</li><li>নাম, নম্বর, ঠিকানা বা টাকা কাউকে দেবেন না।</li></ul>
-<details><summary>গোপনীয়তা</summary><p>মেসেজ Google Firebase-এ রাখা হয় এবং চ্যাট শেষে মুছে ফেলার চেষ্টা করা হয়। Report করলে শেষ ১০টি মেসেজ পর্যালোচনার জন্য সংরক্ষিত থাকে। অপর ব্যক্তি স্ক্রিনশট নিতে পারেন।</p></details>
-<button id="agree">আমার বয়স ১৮+, নিয়ম মানছি</button>
-</div></div>
+<div id="gate"><div class="wrap">
+<div class="top"><h1>Stranger Chat BD</h1><span>🟢 <b id="count">–</b> <span id="onlineLabel"></span></span></div>
+<div class="card"><h2 id="headline"></h2><button id="agree"></button><p id="ageNote"></p><p id="anon"></p></div>
+<details id="rules"><summary></summary><ul><li>বয়স অবশ্যই ১৮ বা তার বেশি হতে হবে।</li><li>গালি, হয়রানি, অশ্লীলতা ও প্রতারণা নিষেধ।</li><li>নাম, নম্বর, ঠিকানা বা টাকা কাউকে দেবেন না।</li></ul></details>
+<details id="privacy"><summary>গোপনীয়তা</summary><p>মেসেজ Google Firebase-এ রাখা হয় এবং চ্যাট শেষে মুছে ফেলার চেষ্টা করা হয়। Report করলে শেষ ১০টি মেসেজ পর্যালোচনার জন্য সংরক্ষিত থাকে। অপর ব্যক্তি স্ক্রিনশট নিতে পারেন।</p></details>
+<div class="card tools"><button class="langBtn"></button><button class="themeBtn"></button></div>
+</div>
+<div class="tabs"><button id="tabHome"></button><button id="tabRules"></button><button id="tabPriv"></button></div>
+</div>
 <header>
-  <strong>Stranger Chat BD</strong>
+  <button id="menuBtn"></button>
   <div>
     <button id="matchBtn" disabled>Start</button>
     <button id="nextBtn" disabled>Next</button>
@@ -52,7 +76,7 @@ nav button{font-size:13px;padding:4px 16px}
 <main id="chat" aria-live="polite">
   <div class="sys">শুধু ১৮ বছর বা তার বেশি বয়সীদের জন্য। নাম, ফোন নম্বর, ঠিকানা বা ছবি শেয়ার করবেন না।</div>
 </main>
-<nav><button id="reportBtn" disabled>Report</button><button id="blockBtn" disabled>Block</button></nav>
+<nav><button id="reportBtn" disabled>Report</button><button id="blockBtn" disabled>Block</button><button class="tool langBtn"></button><button class="tool themeBtn"></button></nav>
 <footer>
   <input id="input" placeholder="মেসেজ লিখুন..." maxlength="500" disabled autocomplete="off">
   <button id="sendBtn" disabled>Send</button>
@@ -82,10 +106,61 @@ let other = null, history = [], lastSent = 0;
 let blocked = [];
 try { blocked = JSON.parse(sessionStorage.getItem("blocked")) || []; } catch {}
 
+const EN = {
+  "শুধু ১৮ বছর বা তার বেশি বয়সীদের জন্য। নাম, ফোন নম্বর, ঠিকানা বা ছবি শেয়ার করবেন না।": "18+ only. Do not share your name, phone number, address or photos.",
+  "সমস্যা হয়েছে। ইন্টারনেট দেখে আবার Start চাপুন।": "Something went wrong. Check your internet and press Start again.",
+  "অপরিচিত কাউকে খোঁজা হচ্ছে...": "Looking for a stranger...",
+  "কানেক্ট হচ্ছে...": "Connecting...",
+  "কানেক্ট হয়েছে! হ্যালো বলুন।": "Connected! Say hello.",
+  "অপরিচিত ব্যক্তি চলে গেছেন। Start চেপে নতুন কাউকে খুঁজুন।": "The stranger has left. Press Start to find someone new.",
+  "মেসেজ পাঠানো যায়নি।": "Message could not be sent.",
+  "চ্যাট বন্ধ করা হয়েছে।": "Chat ended.",
+  "সার্ভারে সংযোগ হয়নি। পেজটি রিলোড করুন।": "Could not connect. Reload the page.",
+  "এই ব্যক্তিকে Block করবেন?": "Block this person?",
+  "Block করা হয়েছে।": "Blocked.",
+  "হয়রানি বা নিয়ম ভাঙার জন্য Report করবেন?": "Report this person for harassment or breaking the rules?",
+  "Report পাঠানো হয়েছে এবং ব্যক্তিটিকে Block করা হয়েছে।": "Report sent and the person is blocked.",
+  "Report পাঠানো যায়নি। আবার চেষ্টা করুন।": "Report could not be sent. Try again."
+};
+const UI = [
+  ["#matchBtn","শুরু","Start"], ["#nextBtn","পরের","Next"], ["#stopBtn","থামুন","Stop"],
+  ["#sendBtn","পাঠান","Send"], ["#reportBtn","রিপোর্ট","Report"], ["#blockBtn","ব্লক","Block"],
+  ["#headline","অচেনা কারও সাথে কথা বলুন।","Talk to a random stranger."],
+  ["#ageNote","শুরু করলে নিশ্চিত করছেন যে আপনার বয়স ১৮+ এবং আপনি নিয়ম মানেন।","By starting you confirm you are 18+ and accept the rules."],
+  ["#anon","🔒 সঙ্গী আপনার নাম বা ছবি দেখতে পায় না।","🔒 The stranger cannot see your name or picture."],
+  ["#onlineLabel","অনলাইন","online"], ["#tabHome","🏠 হোম","🏠 Home"], ["#tabRules","📜 নিয়ম","📜 Rules"], ["#tabPriv","🔒 গোপনীয়তা","🔒 Privacy"],
+  ["#rules li:nth-child(1)","বয়স অবশ্যই ১৮ বা তার বেশি হতে হবে।","You must be 18 or older."],
+  ["#rules li:nth-child(2)","গালি, হয়রানি, অশ্লীলতা ও প্রতারণা নিষেধ।","No abuse, harassment, obscenity or scams."],
+  ["#rules li:nth-child(3)","নাম, নম্বর, ঠিকানা বা টাকা কাউকে দেবেন না।","Never share your name, number, address or money."],
+  ["#rules summary","নিয়মাবলি","Rules"], ["#privacy summary","গোপনীয়তা","Privacy"], ["#menuBtn","☰ মেনু","☰ Menu"],
+  ["#privacy p","মেসেজ Google Firebase-এ রাখা হয় এবং চ্যাট শেষে মুছে ফেলার চেষ্টা করা হয়। Report করলে শেষ ১০টি মেসেজ পর্যালোচনার জন্য সংরক্ষিত থাকে। অপর ব্যক্তি স্ক্রিনশট নিতে পারেন।","Messages are stored on Google Firebase and we try to delete them when a chat ends. A report keeps the last 10 messages for review. The other person can take screenshots."],
+  ["#agree","চ্যাট শুরু করুন","Start chatting"]
+];
+let lang = "bn", theme = "dark";
+try { lang = localStorage.getItem("lang") || lang; theme = localStorage.getItem("theme") || theme; } catch {}
+const tr = t => lang === "en" ? EN[t] || t : t;
+
+function apply() {
+  const en = lang === "en";
+  document.documentElement.lang = lang;
+  document.documentElement.dataset.theme = theme;
+  UI.forEach(([q, b, e]) => document.querySelector(q).textContent = en ? e : b);
+  input.placeholder = en ? "Type a message..." : "মেসেজ লিখুন...";
+  chat.querySelectorAll("[data-bn]").forEach(d => d.textContent = tr(d.dataset.bn));
+  document.querySelectorAll(".langBtn").forEach(b => b.textContent = en ? "বাংলা" : "English");
+  document.querySelectorAll(".themeBtn").forEach(b => { b.textContent = theme === "dark" ? "☀️" : "🌙"; b.ariaLabel = "Light / Dark"; });
+  try { localStorage.setItem("lang", lang); localStorage.setItem("theme", theme); } catch {}
+}
+document.querySelectorAll(".langBtn").forEach(b => b.onclick = () => { lang = lang === "bn" ? "en" : "bn"; apply(); });
+document.querySelectorAll(".themeBtn").forEach(b => b.onclick = () => { theme = theme === "dark" ? "light" : "dark"; apply(); });
+chat.querySelector(".sys").dataset.bn = chat.querySelector(".sys").textContent;
+apply();
+
 function add(text, cls = "sys") {
   const d = document.createElement("div");
   d.className = cls;
-  d.textContent = text;
+  if (!cls.startsWith("msg")) d.dataset.bn = text;
+  d.textContent = cls.startsWith("msg") ? text : tr(text);
   chat.appendChild(d);
   chat.scrollTop = chat.scrollHeight;
 }
@@ -232,16 +307,26 @@ function block(message) {
   add(message);
 }
 $("blockBtn").onclick = () => {
-  if (confirm("এই ব্যক্তিকে Block করবেন?")) block("Block করা হয়েছে।");
+  if (confirm(tr("এই ব্যক্তিকে Block করবেন?"))) block("Block করা হয়েছে।");
 };
 $("reportBtn").onclick = async () => {
-  if (!confirm("হয়রানি বা নিয়ম ভাঙার জন্য Report করবেন?")) return;
+  if (!confirm(tr("হয়রানি বা নিয়ম ভাঙার জন্য Report করবেন?"))) return;
   try {
     await set(push(ref(db, "reports")), { reporter: myId, reported: other, chat: history.join("\n"), at: serverTimestamp() });
     block("Report পাঠানো হয়েছে এবং ব্যক্তিটিকে Block করা হয়েছে।");
   } catch { add("Report পাঠানো যায়নি। আবার চেষ্টা করুন।", "err"); }
 };
-$("agree").onclick = () => { $("gate").hidden = true; };
+$("agree").onclick = () => {
+  $("gate").hidden = true;
+  if (!$("matchBtn").disabled) start();
+};
+$("tabHome").onclick = () => document.querySelector(".wrap").scrollTo(0, 0);
+[["tabRules","rules"],["tabPriv","privacy"]].forEach(([b, d]) => $(b).onclick = () => { $(d).open = true; $(d).scrollIntoView(); });
+$("menuBtn").onclick = () => {
+  if (roomId && !confirm(lang === "en" ? "End this chat and go to the menu?" : "চ্যাট বন্ধ করে মেনুতে যাবেন?")) return;
+  if (!$("stopBtn").disabled) { leave(); add("চ্যাট বন্ধ করা হয়েছে।"); }
+  $("gate").hidden = false;
+};
 
 $("matchBtn").onclick = $("nextBtn").onclick = start;
 $("stopBtn").onclick = () => { leave(); add("চ্যাট বন্ধ করা হয়েছে।"); };
@@ -252,6 +337,11 @@ try {
   await setPersistence(auth, browserSessionPersistence);
   myId = (await signInAnonymously(auth)).user.uid;
   ui("idle");
+  const me = ref(db, `presence/${myId}`);
+  onValue(ref(db, ".info/connected"), s => {
+    if (s.val()) onDisconnect(me).remove().then(() => set(me, true)).catch(console.error);
+  });
+  onValue(ref(db, "presence"), s => $("count").textContent = s.size);
 } catch (e) {
   console.error(e);
   add("সার্ভারে সংযোগ হয়নি। পেজটি রিলোড করুন।", "err");
