@@ -175,6 +175,71 @@ nav .themeBtn::after{content:"থিম"}
 nav .soundBtn::after{content:"সাউন্ড"}
 :root[lang=en] nav .soundBtn::after{content:"Sound"}
 </style>
+<style>
+/* প্রিমিয়াম হোম স্ক্রিন */
+#gate{background:radial-gradient(90% 45% at 100% 0,rgba(242,184,75,.16),transparent),radial-gradient(90% 50% at 0 25%,rgba(63,185,112,.16),transparent),var(--bg)}
+#gate .wrap{padding:20px 18px}
+.top{margin-bottom:20px}
+.top h1{font-size:23px;letter-spacing:-.2px}
+.top>span{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px;white-space:nowrap}
+#gate .card,#gate details{border:1px solid var(--line);border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.09)}
+#gate .card:not(.tools){padding:30px 22px 22px;text-align:center;background:linear-gradient(165deg,var(--panel),var(--bg));border-top:3px solid var(--gold)}
+#gate .card:not(.tools)::before{content:"💬";display:grid;place-items:center;width:66px;height:66px;margin:0 auto 16px;font-size:32px;border-radius:22px;background:linear-gradient(145deg,#ffe29a,#e5a32a);box-shadow:0 10px 24px rgba(220,154,34,.35)}
+#gate h2{font-size:28px;margin-bottom:22px;text-wrap:balance}
+#agree{border-radius:18px}
+#gate details{padding:16px 20px}
+#gate summary{list-style:none;display:flex;justify-content:space-between;align-items:center}
+#gate summary::-webkit-details-marker{display:none}
+#gate summary::after{content:"›";font-size:24px;line-height:1;color:var(--mute);transition:transform .2s}
+#gate details[open] summary::after{transform:rotate(90deg)}
+#gate .tools{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:12px}
+#gate .tools button{min-width:0;height:68px;padding:6px 2px;border-radius:18px;font-size:19px;line-height:1.4;box-shadow:0 3px 10px rgba(0,0,0,.08)}
+#gate .tools button::after{display:block;font-size:11px;font-weight:500;color:var(--mute);white-space:nowrap}
+.tabs{padding:8px;gap:6px}
+.tabs button{border-radius:14px;font-size:14px}
+.tabs button:active{background:var(--bg)}
+#gate .tools .langBtn::after{content:"ভাষা"}
+:root[lang=en] #gate .tools .langBtn::after{content:"Language"}
+#gate .tools .themeBtn::after{content:"থিম"}
+:root[lang=en] #gate .tools .themeBtn::after{content:"Theme"}
+#gate .tools #shareBtn::after{content:"শেয়ার"}
+:root[lang=en] #gate .tools #shareBtn::after{content:"Share"}
+#gate .tools .soundBtn::after{content:"সাউন্ড"}
+:root[lang=en] #gate .tools .soundBtn::after{content:"Sound"}
+#gate .tools #savedBtn::after{content:"সেভ করা"}
+:root[lang=en] #gate .tools #savedBtn::after{content:"Saved"}
+</style>
+<style>
+/* আধুনিক মিনিমাল থিম */
+:root{--a:#5b5bf0}
+#gate,#gate .card:not(.tools),#gate details,#gate .tools{box-shadow:none}
+#gate{background:var(--bg)}
+.top h1,#gate h2,header strong{font-family:var(--font)!important}
+body .top h1,:root[data-theme=light] .top h1{color:var(--text)}
+#gate .card:not(.tools){text-align:left;padding:6px 4px 20px;background:none;border:0;border-radius:0}
+#gate .card:not(.tools)::before{content:"";width:56px;height:6px;margin:0 0 20px;border-radius:6px;background:var(--a);box-shadow:none}
+#gate h2{font-size:40px;line-height:1.15;letter-spacing:-.8px;font-weight:700}
+#gate details,#gate .tools,#gate .tools button,.top>span{border-radius:14px;border:1px solid var(--line)}
+#gate .tools{padding:0;border:0;background:none}
+body #agree,body #matchBtn,body #sendBtn,body #dOk:not(.danger){background:var(--a);color:#fff;border-color:var(--a);border-radius:14px;box-shadow:none}
+body header button,body #gate .tools button,body nav button{background:var(--panel);box-shadow:none;border-radius:12px}
+body #nextBtn{color:var(--a);border-color:var(--a)}
+:root[data-theme=light] #nextBtn{color:var(--a)}
+.tabs{background:var(--bg)}
+main .msg{border-radius:16px;box-shadow:none}
+main .msg.me{background:var(--me,var(--a));color:var(--mc,#fff);border-bottom-right-radius:4px}
+main .msg.stranger{background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px}
+input:not([type]),dialog,nav{border-radius:14px}
+</style>
+<style>
+#callBar{display:flex;align-items:center;gap:8px;justify-content:center;padding:8px 12px;margin:6px 10px 0;border:1px solid var(--line);border-radius:16px;background:var(--panel);flex-shrink:0}
+#callBar[hidden]{display:none}
+#callInfo{flex:1;font-size:14px}
+#callBar button{padding:8px 12px;background:var(--bg);border-color:var(--line);color:var(--text)}
+#callBar #hangBtn{background:#c4304a;color:#fff}
+#callBtn::after{content:"কল"}
+:root[lang=en] #callBtn::after{content:"Call"}
+</style>
 </head>
 <body>
 <div id="gate"><div class="wrap">
@@ -199,10 +264,11 @@ nav .soundBtn::after{content:"সাউন্ড"}
   </div>
 </header>
 <div id="timer" hidden></div>
+<div id="callBar" hidden><span id="callInfo"></span><button id="muteBtn">🎙️</button><button id="hangBtn">📵</button><button id="callReport">🚩</button></div>
 <main id="chat" aria-live="polite">
   <div class="sys">শুধু ১৮ বছর বা তার বেশি বয়সীদের জন্য। নাম, ফোন নম্বর, ঠিকানা বা ছবি শেয়ার করবেন না।</div>
 </main>
-<nav><button id="reportBtn" disabled>Report</button><button id="blockBtn" disabled>Block</button><button class="tool" id="saveBtn" aria-label="Save chat">💾</button><button class="tool" id="iceBtn" aria-label="Icebreaker" disabled>💬</button><button class="tool" id="gameBtn" aria-label="This or that" disabled>🎲</button><button class="tool" id="tttBtn" aria-label="Tic-tac-toe" disabled>⭕</button><button class="tool fontBtn" aria-label="Font size">🔤</button><button class="tool colorBtn" aria-label="Message color">🎨</button><button class="tool langBtn"></button><button class="tool themeBtn"></button><button class="tool soundBtn"></button></nav>
+<nav><button id="reportBtn" disabled>Report</button><button id="blockBtn" disabled>Block</button><button class="tool" id="saveBtn" aria-label="Save chat">💾</button><button class="tool" id="iceBtn" aria-label="Icebreaker" disabled>💬</button><button class="tool" id="gameBtn" aria-label="This or that" disabled>🎲</button><button class="tool" id="tttBtn" aria-label="Tic-tac-toe" disabled>⭕</button><button class="tool" id="callBtn" aria-label="Voice call" disabled>📞</button><button class="tool fontBtn" aria-label="Font size">🔤</button><button class="tool colorBtn" aria-label="Message color">🎨</button><button class="tool langBtn"></button><button class="tool themeBtn"></button><button class="tool soundBtn"></button></nav>
 <div id="downWrap"><button id="downBtn" aria-label="Scroll down" hidden>↓</button></div>
 <div id="typing" class="sys" hidden></div>
 <div id="emojis" hidden></div>
@@ -252,12 +318,12 @@ const UI = [
   ["#headline","অচেনা কারও সাথে কথা বলুন।","Talk to a random stranger."],
   ["#ageNote","শুরু করলে নিশ্চিত করছেন যে আপনার বয়স ১৮+ এবং আপনি নিয়ম মানেন।","By starting you confirm you are 18+ and accept the rules."],
   ["#anon","🔒 সঙ্গী আপনার নাম বা ছবি দেখতে পায় না।","🔒 The stranger cannot see your name or picture."],
-  ["#onlineLabel","অনলাইন","online"], ["#shareBtn","📤 শেয়ার","📤 Share"], ["#typing","অপরিচিত লিখছেন...","Stranger is typing..."], ["#tabHome","🏠 হোম","🏠 Home"], ["#tabRules","📜 নিয়ম","📜 Rules"], ["#tabPriv","🔒 গোপনীয়তা","🔒 Privacy"],
+  ["#onlineLabel","অনলাইন","online"], ["#shareBtn","📤","📤"], ["#typing","অপরিচিত লিখছেন...","Stranger is typing..."], ["#tabHome","🏠 হোম","🏠 Home"], ["#tabRules","📜 নিয়ম","📜 Rules"], ["#tabPriv","🔒 গোপনীয়তা","🔒 Privacy"],
   ["#rules li:nth-child(1)","বয়স অবশ্যই ১৮ বা তার বেশি হতে হবে।","You must be 18 or older."],
   ["#rules li:nth-child(2)","গালি, হয়রানি, অশ্লীলতা ও প্রতারণা নিষেধ।","No abuse, harassment, obscenity or scams."],
   ["#rules li:nth-child(3)","নাম, নম্বর, ঠিকানা বা টাকা কাউকে দেবেন না।","Never share your name, number, address or money."],
   ["#rules summary","নিয়মাবলি","Rules"], ["#privacy summary","গোপনীয়তা","Privacy"], ["#menuBtn","☰ মেনু","☰ Menu"],
-  ["#privacy p","মেসেজ Cloudflare সার্ভারের মাধ্যমে পাঠানো হয়, সাধারণভাবে সংরক্ষণ করা হয় না (রিপোর্টের সাথে IP-র একটি সাংকেতিক রূপ রাখা হয়)। Report করলে শেষ ১০টি মেসেজ পর্যালোচনার জন্য সংরক্ষিত থাকে। অপর ব্যক্তি স্ক্রিনশট নিতে পারেন।","Messages pass through a Cloudflare server and are not normally stored (a report also keeps a hashed form of the IP address). A report keeps the last 10 messages for review. The other person can take screenshots."],
+  ["#privacy p","মেসেজ Cloudflare সার্ভারের মাধ্যমে পাঠানো হয়, সাধারণভাবে সংরক্ষণ করা হয় না (রিপোর্টের সাথে IP-র একটি সাংকেতিক রূপ রাখা হয়)। Report করলে শেষ ১০টি মেসেজ পর্যালোচনার জন্য সংরক্ষিত থাকে। অডিও কল Cloudflare-এর মাধ্যমে যায়, আমরা রেকর্ড করি না। অপর ব্যক্তি স্ক্রিনশট বা কল রেকর্ড করতে পারেন।","Messages pass through a Cloudflare server and are not normally stored (a report also keeps a hashed form of the IP address). A report keeps the last 10 messages for review. Voice calls are relayed through Cloudflare and we do not record them. The other person can take screenshots or record a call."],
   ["#agree","চ্যাট শুরু করুন","Start chatting"]
 ];
 let lang = "bn", theme = "dark";
@@ -301,6 +367,8 @@ function ui(state) {  // idle | searching | chatting
   if (!chatting) $("emojis").hidden = true;
   $("iceBtn").disabled = $("gameBtn").disabled = $("tttBtn").disabled = !chatting;
   clock(chatting);
+  endCall();
+  if (!chatting) resetCall();
   if (!chatting) $("ttt").hidden = true;
   setReply("");
   if (chatting) input.focus();
@@ -359,11 +427,13 @@ function connect() {
   ws.onmessage = e => {
     if (e.data === "pong") return;
     const m = JSON.parse(e.data);
+    if (m.type === "call") { if (roomId) onCall(m); return; }
     if (m.type === "typing" && roomId) return typing(true);
     if (m.type !== "online") typing(false);
     if (m.type === "online") $("count").textContent = m.n;
     if (m.type === "matched") {
       roomId = other = m.other;
+      resetCall();
       chat.textContent = "";
       add("কানেক্ট হয়েছে! হ্যালো বলুন।");
       beep();
@@ -388,6 +458,7 @@ function connect() {
       history.push((m.mine ? "reporter: " : "reported: ") + m.text);
       history = history.slice(-10);
       showMsg(m.text, m.mine);
+      if (!m.text.startsWith("::")) countForCall(m.mine);
     }
     if (m.type === "left" && roomId) {
       roomId = null;
@@ -655,7 +726,7 @@ function clock(on) {
 
 // ফন্ট সাইজ ও মেসেজের রং
 const SIZES = [15, 17, 21];
-const COLORS = ["linear-gradient(135deg,#ffd77a,#eaa52f)", "linear-gradient(135deg,#b9f0c9,#6fd391)", "linear-gradient(135deg,#bfe0ff,#7fbcf5)", "linear-gradient(135deg,#ffd0e0,#f59ab8)"];
+const COLORS = ["#5b5bf0", "linear-gradient(135deg,#ffd77a,#eaa52f)", "linear-gradient(135deg,#b9f0c9,#6fd391)", "linear-gradient(135deg,#bfe0ff,#7fbcf5)", "linear-gradient(135deg,#ffd0e0,#f59ab8)"];
 function choice(key, btnClass, list, prop, value) {
   let i = 0;
   try { i = Number(localStorage.getItem(key) ?? (key === "size" ? 1 : 0)) % list.length || 0; } catch {}
@@ -669,6 +740,9 @@ function choice(key, btnClass, list, prop, value) {
 }
 choice("size", ".fontBtn", SIZES, "--fs", n => n + "px");
 choice("color", ".colorBtn", COLORS, "--me", c => c);
+document.querySelectorAll(".colorBtn").forEach(b => b.addEventListener("click", inkFor));
+function inkFor() { document.documentElement.style.setProperty("--mc", document.documentElement.style.getPropertyValue("--me") === COLORS[0] ? "#fff" : "#1d1406"); }
+inkFor();
 
 // নতুন মেসেজ অ্যালার্ট
 let unread = 0;
@@ -748,6 +822,128 @@ document.addEventListener("click", e => {
   if (e.target.closest("#moreBtn")) return;
   const b = e.target.closest("nav button");
   if (!menu.contains(e.target) || (b && !b.matches(".langBtn,.themeBtn,.soundBtn,.fontBtn,.colorBtn"))) openMenu(false);
+});
+
+// অডিও কল
+let pc = null, mic = null, callState = "", chain = Promise.resolve(), iceQueue = [], mineN = 0, theirN = 0;
+const speaker = new Audio();
+const signal = (action, data) => post({ type: "call", action, data });
+function resetCall() { mineN = theirN = 0; $("callBtn").disabled = true; }
+function countForCall(mine) {
+  mine ? mineN++ : theirN++;
+  if (mineN >= 3 && theirN >= 3 && !callState && roomId) {
+    if ($("callBtn").disabled) add("এখন অডিও কল করা যাবে (⋮ মেনু → কল)।");
+    $("callBtn").disabled = false;
+  }
+}
+function showCall(state, text) {
+  callState = state;
+  $("callBar").hidden = false;
+  $("callInfo").textContent = text;
+  $("callBtn").disabled = true;
+}
+function endCall(tell) {
+  const was = callState;
+  callState = "";
+  if (tell && was) signal("end");
+  pc?.close();
+  mic?.getTracks().forEach(t => t.stop());
+  pc = mic = null;
+  speaker.srcObject = null;
+  iceQueue = [];
+  $("callBar").hidden = true;
+  $("muteBtn").textContent = "🎙️";
+  $("callBtn").disabled = !(roomId && mineN >= 3 && theirN >= 3);
+}
+async function getMic() {
+  try { return await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { add("মাইক্রোফোনের অনুমতি পাওয়া যায়নি।", "err"); return null; }
+}
+$("callBtn").onclick = async () => {
+  const who = roomId;
+  if (!who || callState) return;
+  if (!await ask({ icon: "📞", title: L("কল করবেন?", "Start a voice call?"), text: L("অপরজন আপনার কণ্ঠ শুনবেন এবং রেকর্ড করতে পারেন। ব্যক্তিগত তথ্য বলবেন না।", "The stranger will hear your voice and could record it. Do not share personal details."), ok: L("কল করুন", "Call") }) || who !== roomId || callState) return;
+  const stream = await getMic();
+  if (!stream || who !== roomId || callState) return stream?.getTracks().forEach(t => t.stop());
+  mic = stream;
+  showCall("asking", L("উত্তরের অপেক্ষায়...", "Waiting for an answer..."));
+  signal("ask");
+};
+$("hangBtn").onclick = () => endCall(true);
+$("callReport").onclick = () => $("reportBtn").click();
+$("muteBtn").onclick = () => {
+  const t = mic?.getAudioTracks()[0];
+  if (!t) return;
+  t.enabled = !t.enabled;
+  $("muteBtn").textContent = t.enabled ? "🎙️" : "🔇";
+};
+
+async function incoming() {
+  const who = roomId;
+  if (callState) return;
+  beep();
+  const yes = await ask({ icon: "📞", title: L("অপরিচিত কল করতে চান", "The stranger wants to call"), text: L("রাজি হলে তিনি আপনার কণ্ঠ শুনবেন এবং রেকর্ড করতে পারেন। ১৮ বছরের কম মনে হলে কল ধরবেন না, রিপোর্ট করুন।", "If you accept they will hear your voice and could record it. If they seem under 18, do not accept; report them."), ok: L("কল ধরুন", "Accept") });
+  if (who !== roomId) return;
+  const stream = yes && await getMic();
+  if (who !== roomId) return stream && stream.getTracks().forEach(t => t.stop());
+  if (!stream) return signal("end");
+  mic = stream;
+  showCall("joining", L("কল যুক্ত হচ্ছে...", "Connecting call..."));
+  signal("accept");
+}
+
+function onCall(m) {
+  if (m.action === "ask") return incoming();
+  if (m.action === "end") {
+    if (callState) add("কল শেষ হয়েছে।");
+    else if ($("dlg").open && $("dIcon").textContent === "📞") $("dlg").close();
+    return endCall();
+  }
+  if (m.action === "fail") { add("কল এখন চালু করা যাচ্ছে না।", "err"); return endCall(); }
+  chain = chain.then(() => handleSignal(m)).catch(() => { add("কল যুক্ত করা যায়নি।", "err"); endCall(true); });
+}
+
+async function handleSignal({ action, data, ice, caller }) {
+  if (action === "start") {
+    if (!mic) return signal("end");
+    // শুধু TURN রিলে: অপরজন আপনার IP ঠিকানা দেখতে পান না
+    pc = new RTCPeerConnection({ iceServers: [ice].flat(), iceTransportPolicy: "relay" });
+    mic.getTracks().forEach(t => pc.addTrack(t, mic));
+    pc.ontrack = e => { speaker.srcObject = e.streams[0]; speaker.play().catch(() => {}); };
+    pc.onicecandidate = e => e.candidate && signal("ice", e.candidate);
+    pc.onconnectionstatechange = () => {
+      if (pc?.connectionState === "connected") {
+        showCall("live", L("🔊 কল চলছে", "🔊 On a call"));
+        history.push("(অডিও কল হয়েছিল)");
+      }
+      if (pc?.connectionState === "failed") { add("কল যুক্ত করা যায়নি।", "err"); endCall(true); }
+    };
+    showCall("joining", L("কল যুক্ত হচ্ছে...", "Connecting call..."));
+    if (caller) {
+      await pc.setLocalDescription(await pc.createOffer());
+      signal("offer", pc.localDescription);
+    }
+    return;
+  }
+  if (!pc) return;
+  if (action === "ice") {
+    if (pc.remoteDescription) await pc.addIceCandidate(data);
+    else iceQueue.push(data);
+    return;
+  }
+  await pc.setRemoteDescription(data);
+  for (const c of iceQueue.splice(0)) await pc.addIceCandidate(c);
+  if (action === "offer") {
+    await pc.setLocalDescription(await pc.createAnswer());
+    signal("answer", pc.localDescription);
+  }
+}
+Object.assign(EN, {
+  "এখন অডিও কল করা যাবে (⋮ মেনু → কল)।": "Voice call is now available (⋮ menu → Call).",
+  "মাইক্রোফোনের অনুমতি পাওয়া যায়নি।": "Microphone permission was not granted.",
+  "কল শেষ হয়েছে।": "Call ended.",
+  "কল এখন চালু করা যাচ্ছে না।": "Calls are not available right now.",
+  "কল যুক্ত করা যায়নি।": "The call could not connect."
 });
 
 connect();
