@@ -84,6 +84,59 @@ export class Chat extends DurableObject {
   patch(ws, data) { ws.serializeAttachment({ ...ws.deserializeAttachment(), ...data }); }
   find(id) { return this.ctx.getWebSockets(id).find(w => w.readyState === 1); }
 
+  // অডিও কল: দুজনে অন্তত ৩টি করে মেসেজ পাঠালে এবং অপরজন রাজি হলে তবেই
+  async call(ws, d) {
+    const me = ws.deserializeAttachment(), peer = me.peer && this.find(me.peer);
+    if (!peer) return;
+    const other = peer.deserializeAttachment();
+    if (other.peer !== me.id) return;
+    const pair = me.id + "|" + other.id;
+    if ((me.sig || 0) > 80) return;
+    me.sig = (me.sig || 0) + 1;
+
+    if (d.action === "end") {
+      me.asked = me.live = other.asked = other.live = false;
+      ws.serializeAttachment(me); peer.serializeAttachment(other);
+      return this.send(peer, { type: "call", action: "end" });
+    }
+    if (d.action === "ask") {
+      if ((me.n || 0) < 3 || (other.n || 0) < 3 || me.asked || me.live) return;
+      me.asked = true; ws.serializeAttachment(me);
+      return this.send(peer, { type: "call", action: "ask" });
+    }
+    if (d.action === "accept") {
+      if (!other.asked || other.live) return;
+      other.asked = false; other.live = me.live = true;
+      ws.serializeAttachment(me); peer.serializeAttachment(other);
+      const ice = await this.turn();
+      // অপেক্ষার মধ্যে চ্যাট বা কল শেষ হয়ে থাকলে কিছু পাঠানো হবে না
+      const a = ws.deserializeAttachment(), b = peer.deserializeAttachment();
+      if (!a.live || !b.live || a.id + "|" + b.id !== pair || a.peer !== b.id) return;
+      if (!ice) {
+        a.live = b.live = false; ws.serializeAttachment(a); peer.serializeAttachment(b);
+        this.send(ws, { type: "call", action: "fail" });
+        return this.send(peer, { type: "call", action: "fail" });
+      }
+      this.send(ws, { type: "call", action: "start", ice, caller: false });
+      return this.send(peer, { type: "call", action: "start", ice, caller: true });
+    }
+    ws.serializeAttachment(me);
+    if (me.live && ["offer", "answer", "ice"].includes(d.action)) this.send(peer, { type: "call", action: d.action, data: d.data });
+  }
+
+  async turn() {
+    const { TURN_KEY_ID: key, TURN_KEY_API_TOKEN: token } = this.env;
+    if (!key || !token) return null;
+    try {
+      const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${key}/credentials/generate-ice-servers`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ ttl: 3600 })
+      });
+      return r.ok ? (await r.json()).iceServers : null;
+    } catch { return null; }
+  }
+
   // অনলাইন সংখ্যা সবাইকে সর্বোচ্চ ৫ সেকেন্ডে একবার পাঠানো হয়
   count() {
     if (this.timer) return;
@@ -120,17 +173,19 @@ export class Chat extends DurableObject {
       });
       if (!other) return this.patch(ws, { waiting: true, blocked });
       const o = other.deserializeAttachment();
-      this.patch(ws, { waiting: false, peer: o.id, last: o.id, lastIp: o.ip, blocked });
-      this.patch(other, { waiting: false, peer: me.id, last: me.id, lastIp: me.ip });
+      this.patch(ws, { n: 0, sig: 0, asked: false, live: false, waiting: false, peer: o.id, last: o.id, lastIp: o.ip, blocked });
+      this.patch(other, { n: 0, sig: 0, asked: false, live: false, waiting: false, peer: me.id, last: me.id, lastIp: me.ip });
       this.send(ws, { type: "matched", other: o.id });
       this.send(other, { type: "matched", other: me.id });
     } else if (m.type === "msg") {
       const text = clean(String(m.text || "").trim().slice(0, 500));
       const other = me.peer && this.find(me.peer);
       if (!text || !other || Date.now() - me.t < 800) return;
-      this.patch(ws, { t: Date.now() });
+      this.patch(ws, { t: Date.now(), n: (me.n || 0) + (text.startsWith("::") ? 0 : 1) });
       this.send(ws, { type: "msg", text, mine: true });
       this.send(other, { type: "msg", text, mine: false });
+    } else if (m.type === "call") {
+      await this.call(ws, m);
     } else if (m.type === "typing") {
       const other = me.peer && this.find(me.peer);
       if (other) this.send(other, { type: "typing" });
